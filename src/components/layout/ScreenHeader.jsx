@@ -13,8 +13,9 @@ import { ChevronLeft, Phone, MessageCircle, Bell } from "lucide-react-native";
 import { useAuth } from "../../hooks/useAuth";
 import { useFirestoreCollection } from "../../hooks/useFirestore";
 import { IMAGES } from "../../assets";
+import { Theme, Colors } from "../../theme";
 
-const NAVY = "#011739";
+const NAVY = Colors.primary;
 
 export const ScreenHeader = ({
   title,
@@ -47,10 +48,7 @@ export const ScreenHeader = ({
         {home ? (
           <View style={styles.homeRow}>
             <TouchableOpacity onPress={() => navigation.navigate("Settings")}>
-              <Image
-                source={IMAGES.UserAvatar}
-                style={styles.avatar}
-              />
+              <Image source={IMAGES.UserAvatar} style={styles.avatar} />
             </TouchableOpacity>
             <View style={styles.homeTextContainer}>
               <Text style={styles.homeGreeting}>
@@ -77,7 +75,7 @@ export const ScreenHeader = ({
             activeOpacity={0.7}
             onPress={() => navigation.navigate("Notifications")} // Navigate to Notifications Screen
           >
-            <Bell size={20} color="#7C3AED" />
+            <Bell size={20} color={Colors.accent} />
             {unreadCount > 0 && (
               <View style={styles.actionBadge}>
                 <Text style={styles.badgeText}>{unreadCount}</Text>
@@ -124,11 +122,11 @@ export const ScreenHeader = ({
               style={styles.backButton}
               activeOpacity={0.7}
             >
-              <ChevronLeft size={24} color="#fff" />
+              <ChevronLeft size={24} color={Colors.text.white} />
             </TouchableOpacity>
           ) : Icon ? (
             <View style={styles.iconBox}>
-              <Icon size={22} color="#fff" />
+              <Icon size={22} color={Colors.text.white} />
             </View>
           ) : null}
 
@@ -148,17 +146,13 @@ export const ScreenHeader = ({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "ios" ? 12 : 16,
     paddingBottom: 22,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
+    borderBottomLeftRadius: Theme.borderRadius.xl,
+    borderBottomRightRadius: Theme.borderRadius.xl,
+    ...Theme.shadows.md,
   },
   topRow: {
     flexDirection: "row",
@@ -173,7 +167,7 @@ const styles = StyleSheet.create({
   backButton: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Theme.borderRadius.md,
     backgroundColor: "rgba(255,255,255,0.15)",
     alignItems: "center",
     justifyContent: "center",
@@ -182,7 +176,7 @@ const styles = StyleSheet.create({
   iconBox: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     backgroundColor: "rgba(255,255,255,0.18)",
     alignItems: "center",
     justifyContent: "center",
@@ -192,30 +186,26 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 22,
-    fontWeight: "800",
-    color: "#ffffff",
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.white,
     letterSpacing: 0.5,
   },
   subtitle: {
-    fontSize: 12,
+    fontSize: Theme.typography.fontSizes.xs,
     color: "rgba(255,255,255,0.65)",
     marginTop: 2,
-    fontWeight: "500",
+    fontWeight: Theme.typography.fontWeights.medium,
   },
   rightSection: {
     marginLeft: 10,
   },
   // Home Variant Styles
   homeContainer: {
-    backgroundColor: "#FFFFFF", // Soft pink background
+    backgroundColor: Colors.surface,
     paddingHorizontal: 20,
     paddingBottom: 15,
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
+    ...Theme.shadows.sm,
     zIndex: 1000,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -230,43 +220,39 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 27,
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: Colors.surface,
   },
   homeTextContainer: {
     flex: 1,
     marginLeft: 15,
   },
   homeGreeting: {
-    fontSize: 12,
-    fontWeight: "400", // Regular
-    color: "#4B5563",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.regular,
+    color: Colors.text.secondary,
   },
   userName: {
-    fontSize: 18,
-    fontWeight: "800", // Bold
-    color: "#1F2937",
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
     textTransform: "capitalize",
   },
   wave: {
     fontSize: 12,
   },
   homeSubtitle: {
-    fontSize: 12,
-    color: "#6B7280",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.muted,
     marginTop: 2,
   },
   supportButton: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    ...Theme.shadows.xs,
   },
   actionRow: {
     flexDirection: "row",
@@ -277,14 +263,10 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
+    ...Theme.shadows.xs,
   },
   actionBadge: {
     position: "absolute",
@@ -293,30 +275,26 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: "#EF4444",
+    backgroundColor: Colors.error,
     borderWidth: 1.5,
-    borderColor: "#fff",
+    borderColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 2,
   },
   badgeText: {
-    color: "#fff",
-    fontSize: 9,
-    fontWeight: "900",
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.black,
   },
   // Secondary Variant Styles
   secondaryContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.surface,
     paddingHorizontal: 16,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderColor: "#F1F5F9",
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
+    borderColor: Colors.divider,
+    ...Theme.shadows.xs,
     zIndex: 1000,
   },
   secondaryRow: {
@@ -327,7 +305,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
@@ -336,15 +314,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   secondaryTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
   },
   secondarySubtitle: {
-    fontSize: 11,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.secondary,
     marginTop: 1,
-    fontWeight: "600",
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   secondaryRight: {
     marginLeft: 10,

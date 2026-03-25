@@ -1,16 +1,8 @@
-import React from "react";
-import { View, Text, StyleSheet, Platform, Dimensions } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  Calendar,
-  AlertOctagon,
-  PhoneCall,
-  ShieldAlert,
-} from "lucide-react-native";
+import { Calendar, AlertOctagon, PhoneCall } from "lucide-react-native";
 import { useFirebaseService } from "../contexts/FirebaseServiceContext";
-
-const { width } = Dimensions.get("window");
-const NAVY = "#011739";
+import { Theme, Colors } from "../theme";
 
 export const ServiceExpiredScreen = () => {
   const { firebaseServiceStatus } = useFirebaseService();
@@ -33,14 +25,18 @@ export const ServiceExpiredScreen = () => {
           <View style={styles.cardContainer}>
             <View style={styles.iconWrapper}>
               <View style={styles.iconInner}>
-                <AlertOctagon size={56} color="#E11D48" strokeWidth={1.5} />
+                <AlertOctagon
+                  size={56}
+                  color={Colors.error}
+                  strokeWidth={1.5}
+                />
               </View>
             </View>
 
             <Text style={styles.title}>Service Expired</Text>
 
             <View style={styles.dateChip}>
-              <Calendar size={16} color="#BE123C" />
+              <Calendar size={16} color={Colors.error} />
               <Text style={styles.dateText}>Expired on {formattedEndDate}</Text>
             </View>
 
@@ -68,7 +64,7 @@ export const ServiceExpiredScreen = () => {
                     <Text style={styles.contactPhone}>+91 79842 23426</Text>
                   </View>
                   <View style={styles.actionBox}>
-                    <PhoneCall size={18} color="#0284C7" />
+                    <PhoneCall size={18} color={Colors.info} />
                   </View>
                 </View>
 
@@ -81,7 +77,7 @@ export const ServiceExpiredScreen = () => {
                     <Text style={styles.contactPhone}>+91 63559 62307</Text>
                   </View>
                   <View style={styles.actionBox}>
-                    <PhoneCall size={18} color="#0284C7" />
+                    <PhoneCall size={18} color={Colors.info} />
                   </View>
                 </View>
               </View>
@@ -96,7 +92,7 @@ export const ServiceExpiredScreen = () => {
 const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.background,
   },
   topBackground: {
     position: "absolute",
@@ -104,7 +100,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: "55%",
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     borderBottomLeftRadius: 40,
     borderBottomRightRadius: 40,
   },
@@ -120,9 +116,9 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   headerText: {
-    color: "#fff",
-    fontSize: 20,
-    fontWeight: "800",
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
     letterSpacing: 1,
   },
   contentWrapper: {
@@ -132,69 +128,61 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   cardContainer: {
-    backgroundColor: "#fff",
-    borderRadius: 32,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xxl,
     padding: 24,
     paddingTop: 32,
     alignItems: "center",
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.25,
-    shadowRadius: 35,
-    elevation: 15,
+    ...Theme.shadows.lg,
   },
   iconWrapper: {
     marginTop: -72,
     marginBottom: 20,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     padding: 8,
     borderRadius: 60,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    elevation: 8,
+    ...Theme.shadows.sm,
   },
   iconInner: {
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: "#FFE4E6",
+    backgroundColor: `${Colors.error}1A`,
     alignItems: "center",
     justifyContent: "center",
   },
   title: {
-    fontSize: 26,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
     marginBottom: 16,
     textAlign: "center",
   },
   dateChip: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFE4E6",
+    backgroundColor: `${Colors.error}1A`,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: Theme.borderRadius.full,
     gap: 8,
     marginBottom: 24,
   },
   dateText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#BE123C",
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.error,
   },
   message: {
-    fontSize: 15,
-    color: "#475569",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     textAlign: "center",
     lineHeight: 22,
     paddingHorizontal: 8,
   },
   divider: {
     height: 1,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: Colors.divider,
     width: "100%",
     marginVertical: 24,
   },
@@ -202,16 +190,16 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   supportHeading: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
     marginBottom: 4,
   },
   supportSub: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.muted,
     marginBottom: 20,
-    fontWeight: "500",
+    fontWeight: Theme.typography.fontWeights.medium,
   },
   contactsWrapper: {
     gap: 12,
@@ -219,45 +207,45 @@ const styles = StyleSheet.create({
   contactItem: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.surfaceAlt,
     padding: 12,
-    borderRadius: 20,
+    borderRadius: Theme.borderRadius.lg,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.divider,
   },
   contactAvatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: `${Colors.info}1A`,
     alignItems: "center",
     justifyContent: "center",
     marginRight: 12,
   },
   contactInitials: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#0369A1",
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.info,
   },
   contactDetails: {
     flex: 1,
   },
   contactName: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
     marginBottom: 2,
   },
   contactPhone: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#0284C7",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.info,
   },
   actionBox: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#E0F2FE",
+    backgroundColor: `${Colors.info}1A`,
     alignItems: "center",
     justifyContent: "center",
   },

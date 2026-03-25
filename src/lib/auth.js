@@ -21,6 +21,8 @@ import { randomUUID } from "expo-crypto";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
 import { reset as globalReset } from "../navigation/navigationRef";
+import { store } from "../store";
+import { setUser } from "../store/authSlice";
 
 let sessionMonitorUnsubscribe = null;
 let isManualSignInInProgress = false;
@@ -175,6 +177,10 @@ async function handleSessionInvalidation() {
   try {
     await firebaseSignOut(auth);
   } catch (error) {}
+
+  if (store) {
+    store.dispatch(setUser(null));
+  }
 
   Alert.alert(
     "Session Terminated",

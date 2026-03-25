@@ -1,63 +1,63 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   View,
   Text,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
   TouchableOpacity,
-  TextInput,
   Modal,
   ScrollView,
-  Dimensions,
 } from "react-native";
 import { useFirestoreCollection } from "../hooks/useFirestore";
-import { orderBy, where } from "firebase/firestore";
+import { orderBy } from "firebase/firestore";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import {
   Receipt,
-  Search,
   Calendar,
   CreditCard,
   Banknote,
   QrCode,
   Smartphone,
-  TrendingUp,
   X,
   User,
   MapPin,
   Clock,
-  Info,
   Download,
-  Eye,
-  ChevronRight,
-  Filter,
 } from "lucide-react-native";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
+import { ListSkeleton } from "../components/ui/LayoutSkeletons";
+import { Theme, Colors } from "../theme";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const NAVY = "#011739";
-const SLATE_BLUE = "#5271A3";
+const NAVY = Colors.primary;
+const SLATE_BLUE = Colors.secondary;
 
 const PAYMENT_METHODS = {
-  cash: { icon: Banknote, label: "Cash", color: "#16A34A", bg: "#DCFCE7" },
-  card: { icon: CreditCard, label: "Card", color: "#2563EB", bg: "#DBEAFE" },
-  upi: { icon: QrCode, label: "UPI", color: "#8B5CF6", bg: "#EDE9FE" },
+  cash: {
+    icon: Banknote,
+    label: "Cash",
+    color: Colors.success,
+    bg: `${Colors.success}1A`,
+  },
+  card: {
+    icon: CreditCard,
+    label: "Card",
+    color: Colors.info,
+    bg: `${Colors.info}1A`,
+  },
+  upi: {
+    icon: QrCode,
+    label: "UPI",
+    color: Colors.accent,
+    bg: `${Colors.accent}1A`,
+  },
   wallet: {
     icon: Smartphone,
     label: "Digital Wallet",
-    color: "#EA580C",
-    bg: "#FFEDD5",
+    color: Colors.warning,
+    bg: `${Colors.orange}1A`,
   },
 };
-
-const DATE_RANGES = [
-  { id: "all", label: "All Time" },
-  { id: "today", label: "Today" },
-  { id: "week", label: "This Week" },
-  { id: "month", label: "This Month" },
-];
 
 export const InvoicesScreen = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -161,21 +161,6 @@ export const InvoicesScreen = () => {
   }, [allInvoices, searchQuery, selectedMethod, selectedMonth, selectedRange]);
 
   // Statistics
-  const stats = useMemo(() => {
-    const total = filteredInvoices.reduce(
-      (sum, inv) => sum + (inv.total || 0),
-      0,
-    );
-    const cashCount = filteredInvoices.filter(
-      (inv) => inv.paymentMethod === "cash",
-    ).length;
-    return {
-      count: filteredInvoices.length,
-      revenue: total,
-      avg: filteredInvoices.length > 0 ? total / filteredInvoices.length : 0,
-      cash: cashCount,
-    };
-  }, [filteredInvoices]);
 
   // Grouping by Date
   const groupedData = useMemo(() => {
@@ -220,7 +205,7 @@ export const InvoicesScreen = () => {
         <head>
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <style>
-            body { font-family: 'Helvetica', sans-serif; padding: 20px; color: #333; }
+            body { font-family: 'Helvetica', sans-serif; padding: 20px; color: ${Colors.text.primary}; }
             .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
             .restaurant-name { font-size: 20px; font-weight: bold; margin: 0; }
             .info { font-size: 12px; margin-top: 3px; }
@@ -322,7 +307,7 @@ export const InvoicesScreen = () => {
                 onPress={() => setIsModalVisible(false)}
                 style={styles.closeBtn}
               >
-                <X size={24} color="#64748B" />
+                <X size={24} color={Colors.text.secondary} />
               </TouchableOpacity>
             </View>
 
@@ -373,7 +358,12 @@ export const InvoicesScreen = () => {
                   <View key={idx} style={styles.tableRow}>
                     <View style={{ flex: 2 }}>
                       <Text style={styles.tableCellText}>{item.name}</Text>
-                      <Text style={{ fontSize: 10, color: "#94A3B8" }}>
+                      <Text
+                        style={{
+                          fontSize: Theme.typography.fontSizes.tiny,
+                          color: Colors.text.muted,
+                        }}
+                      >
                         ₹{item.price.toFixed(2)} x {item.quantity}
                       </Text>
                     </View>
@@ -401,7 +391,7 @@ export const InvoicesScreen = () => {
                 {inv.discount > 0 && (
                   <View style={styles.billRow}>
                     <Text style={styles.billLabel}>Discount</Text>
-                    <Text style={[styles.billValue, { color: "#EF4444" }]}>
+                    <Text style={[styles.billValue, { color: Colors.error }]}>
                       -{formatCurrency(inv.discount)}
                     </Text>
                   </View>
@@ -442,7 +432,7 @@ export const InvoicesScreen = () => {
                       {
                         color:
                           PAYMENT_METHODS[inv.paymentMethod]?.color ||
-                          "#64748B",
+                          Colors.text.secondary,
                       },
                     ]}
                   >
@@ -455,7 +445,7 @@ export const InvoicesScreen = () => {
                 style={styles.modalPrintBtn}
                 onPress={() => handlePrint(inv)}
               >
-                <Download size={18} color="#fff" />
+                <Download size={18} color={Colors.text.white} />
                 <Text style={styles.modalPrintBtnText}>Print Invoice</Text>
               </TouchableOpacity>
             </ScrollView>
@@ -558,11 +548,7 @@ export const InvoicesScreen = () => {
       </View>
 
       {loading ? (
-        <ActivityIndicator
-          style={{ marginTop: 40 }}
-          color={NAVY}
-          size="large"
-        />
+        <ListSkeleton count={6} />
       ) : (
         <FlatList
           data={groupedData}
@@ -570,7 +556,7 @@ export const InvoicesScreen = () => {
           contentContainerStyle={styles.list}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Receipt size={60} color="#CBD5E1" />
+              <Receipt size={60} color={Colors.text.muted} />
               <Text style={styles.emptyText}>No Invoices Found</Text>
             </View>
           }
@@ -579,7 +565,7 @@ export const InvoicesScreen = () => {
               <View style={styles.groupHeader}>
                 <View style={styles.groupTitleRow}>
                   <View style={styles.groupIconBox}>
-                    <Calendar size={18} color="#011739" />
+                    <Calendar size={18} color={Colors.primary} />
                   </View>
                   <View>
                     <Text style={styles.groupDate}>
@@ -649,13 +635,13 @@ export const InvoicesScreen = () => {
                           </Text>
 
                           <View style={styles.infoRowSmall}>
-                            <Receipt size={10} color="#3B82F6" />
+                            <Receipt size={10} color={Colors.info} />
                             <Text style={styles.infoTextSmall}>
                               {invoice.orderNumber}
                             </Text>
                           </View>
                           <View style={styles.infoRowSmall}>
-                            <MapPin size={10} color="#F59E0B" />
+                            <MapPin size={10} color={Colors.warning} />
                             <Text style={styles.infoTextSmall}>
                               {invoice.tableNumber === "takeaway"
                                 ? "TA"
@@ -664,7 +650,7 @@ export const InvoicesScreen = () => {
                           </View>
                           {invoice.customerName && (
                             <View style={styles.infoRowSmall}>
-                              <User size={10} color="#8B5CF6" />
+                              <User size={10} color={Colors.accent} />
                               <Text style={styles.infoTextSmall}>
                                 {invoice.customerName}
                               </Text>
@@ -674,7 +660,7 @@ export const InvoicesScreen = () => {
 
                         <View style={styles.cardFooter}>
                           <View style={styles.timeBox}>
-                            <Clock size={10} color="#94A3B8" />
+                            <Clock size={10} color={Colors.text.muted} />
                             <Text style={styles.timeText}>
                               {new Date(
                                 invoice.completedAt || invoice.createdAt,
@@ -706,13 +692,13 @@ export const InvoicesScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#fff" },
+  safeArea: { flex: 1, backgroundColor: Colors.surface },
   statsSection: { height: 130, paddingVertical: 10 },
   statsScroll: { paddingHorizontal: 16, gap: 12, alignItems: "center" },
   statCard: {
     width: 160,
     height: 100,
-    borderRadius: 20,
+    borderRadius: Theme.borderRadius.xl,
     padding: 16,
     justifyContent: "center",
     position: "relative",
@@ -729,47 +715,63 @@ const styles = StyleSheet.create({
   },
   statInfo: { zIndex: 1 },
   statLabelLight: {
-    fontSize: 10,
+    fontSize: Theme.typography.fontSizes.tiny,
     color: "rgba(255,255,255,0.7)",
-    fontWeight: "800",
+    fontWeight: Theme.typography.fontWeights.extrabold,
   },
   statValLight: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: "#fff",
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.text.white,
     marginTop: 4,
   },
-  statSubLight: { fontSize: 10, color: "rgba(255,255,255,0.6)", marginTop: 2 },
+  statSubLight: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: "rgba(255,255,255,0.6)",
+    marginTop: 2,
+  },
   statIconBox: { position: "absolute", bottom: 10, right: 10, opacity: 0.15 },
 
   filterSection: {
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
   filterHeader: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderRadius: Theme.borderRadius.md,
     height: 40,
     marginBottom: 12,
   },
-  searchInput: { flex: 1, fontSize: 13, marginLeft: 8, color: NAVY },
+  searchInput: {
+    flex: 1,
+    fontSize: Theme.typography.fontSizes.sm,
+    marginLeft: 8,
+    color: Colors.primary,
+  },
   filterBar: { marginBottom: 8 },
   filterChip: {
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 15,
-    backgroundColor: "#F8FAFC",
+    borderRadius: Theme.borderRadius.xl,
+    backgroundColor: Colors.background,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
-  filterChipActive: { backgroundColor: NAVY, borderColor: NAVY },
-  filterChipText: { color: "#64748B", fontSize: 12, fontWeight: "700" },
-  filterChipTextActive: { color: "#fff" },
+  filterChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  filterChipText: {
+    color: Colors.text.secondary,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+  },
+  filterChipTextActive: { color: Colors.text.white },
 
   list: { paddingBottom: 120 },
   dateGroup: { marginBottom: 20 },
@@ -779,28 +781,36 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 16,
     paddingVertical: 14,
-    backgroundColor: "rgba(82, 113, 163, 0.05)",
+    backgroundColor: `${Colors.info}0D`,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: "rgba(82, 113, 163, 0.1)",
+    borderColor: `${Colors.info}1A`,
   },
   groupTitleRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   groupIconBox: {
     width: 40,
     height: 40,
-    borderRadius: 10,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    ...Theme.shadows.sm,
   },
-  groupDate: { fontSize: 14, fontWeight: "900", color: NAVY },
-  groupSub: { fontSize: 11, color: SLATE_BLUE, fontWeight: "600" },
-  groupTotal: { fontSize: 18, fontWeight: "900", color: NAVY },
+  groupDate: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
+  groupSub: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
+  groupTotal: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
   groupTotalLabel: { fontSize: 10, color: SLATE_BLUE, fontWeight: "700" },
 
   horizontalGroupScroll: {
@@ -810,15 +820,11 @@ const styles = StyleSheet.create({
   },
   cardHorizontal: {
     width: 160,
-    backgroundColor: "#fff",
-    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xl,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
+    borderColor: Colors.divider,
+    ...Theme.shadows.sm,
   },
   cardMain: {
     padding: 14,
@@ -835,13 +841,17 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#16A34A",
+    backgroundColor: Colors.success,
   },
-  invoiceNumSmall: { fontSize: 12, fontWeight: "800", color: "#1E293B" },
+  invoiceNumSmall: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
   amountSmall: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: "#16A34A",
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.success,
     marginBottom: 10,
   },
   badgeRow: { marginBottom: 8 },
@@ -853,21 +863,29 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 4,
   },
-  infoTextSmall: { fontSize: 11, color: "#64748B", fontWeight: "600" },
+  infoTextSmall: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
   cardFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#F8FAFC",
+    borderTopColor: Colors.background,
   },
   timeBox: { flexDirection: "row", alignItems: "center", gap: 4 },
-  timeText: { fontSize: 10, color: "#94A3B8", fontWeight: "700" },
+  timeText: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.bold,
+  },
   printMiniBtn: {
     width: 30,
     height: 30,
-    borderRadius: 8,
-    backgroundColor: "#F8FAFC",
+    borderRadius: Theme.borderRadius.sm,
+    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -876,19 +894,19 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#94A3B8",
+    color: Colors.text.muted,
     marginTop: 16,
   },
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(1, 23, 57, 0.7)",
+    backgroundColor: `${Colors.primary}B3`,
     justifyContent: "flex-end",
   },
   modalContainer: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     height: "90%",
   },
   modalHeader: {
@@ -897,38 +915,42 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
-  modalTitle: { fontSize: 20, fontWeight: "900", color: NAVY },
+  modalTitle: {
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
   modalSubtitle: {
-    fontSize: 14,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.base,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "600",
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   closeBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
   },
   modalScroll: { padding: 24, paddingBottom: 40 },
   receiptHeader: { alignItems: "center", marginBottom: 20 },
   restaurantName: {
-    fontSize: 24,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
     marginBottom: 6,
   },
   restaurantInfo: {
-    fontSize: 14,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.base,
+    color: Colors.text.secondary,
     textAlign: "center",
     marginBottom: 2,
   },
-  divider: { height: 1, backgroundColor: "#F1F5F9", marginVertical: 20 },
+  divider: { height: 1, backgroundColor: Colors.divider, marginVertical: 20 },
   detailRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -936,38 +958,62 @@ const styles = StyleSheet.create({
   },
   detailItem: { flex: 1 },
   detailLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.muted,
     textTransform: "uppercase",
     marginBottom: 2,
   },
-  detailValue: { fontSize: 15, fontWeight: "700", color: "#1E293B" },
+  detailValue: {
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
   itemTable: { marginTop: 10 },
   tableRow: {
     flexDirection: "row",
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F8FAFC",
+    borderBottomColor: Colors.background,
     alignItems: "center",
   },
-  tableCellText: { fontSize: 14, fontWeight: "700", color: "#334155" },
+  tableCellText: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
   billingSection: { marginTop: 10, gap: 10 },
   billRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
-  billLabel: { fontSize: 14, color: "#64748B", fontWeight: "600" },
-  billValue: { fontSize: 14, fontWeight: "700", color: "#1E293B" },
+  billLabel: {
+    fontSize: Theme.typography.fontSizes.base,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
+  billValue: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
   grandTotalRow: {
     marginTop: 10,
     paddingTop: 16,
     borderTopWidth: 2,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
   },
-  grandTotalLabel: { fontSize: 18, fontWeight: "900", color: NAVY },
-  grandTotalValue: { fontSize: 24, fontWeight: "900", color: "#16A34A" },
+  grandTotalLabel: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
+  grandTotalValue: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.success,
+  },
   paymentBadgeContainer: { alignItems: "center", marginTop: 32 },
   paymentBadge: {
     paddingHorizontal: 20,
@@ -985,5 +1031,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 10,
   },
-  modalPrintBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  modalPrintBtnText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
 });

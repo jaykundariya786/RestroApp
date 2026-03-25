@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,6 @@ import {
   Alert,
   TextInput,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useFirestoreCollection,
   updateDocument,
@@ -21,29 +20,24 @@ import {
 import { orderBy, where } from "firebase/firestore";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
 import {
-  TableProperties,
   CheckCircle2,
   User,
-  Clock,
   CreditCard,
   ShoppingCart,
   Utensils,
   Plus,
   Trash2,
-  MoreVertical,
-  ChevronRight,
   ShoppingBag,
-  ChefHat,
   Truck,
   MapPin,
   Settings,
   QrCode,
-  Search,
-  Filter,
   PlusCircle,
   X,
 } from "lucide-react-native";
+import { ListSkeleton } from "../components/ui/LayoutSkeletons";
 import { useNavigation } from "@react-navigation/native";
+import { Theme, Colors } from "../theme";
 import QRCode from "react-native-qrcode-svg";
 
 // Base URL of the Restro web order page (update this when deployed)
@@ -52,22 +46,32 @@ const RESTRO_BASE_URL = "http://localhost:3000";
 const STATUS_CONFIG = {
   available: {
     label: "Available",
-    color: "#10B981",
-    bg: "#ECFDF5",
+    color: Colors.status.tables.available.text,
+    bg: Colors.status.tables.available.bg,
     icon: CheckCircle2,
   },
-  occupied: { label: "Occupied", color: "#3B82F6", bg: "#EFF6FF", icon: User },
+  occupied: {
+    label: "Occupied",
+    color: Colors.status.tables.occupied.text,
+    bg: Colors.status.tables.occupied.bg,
+    icon: User,
+  },
   ordering: {
     label: "Ordering",
-    color: "#F59E0B",
-    bg: "#FFFBEB",
+    color: Colors.status.tables.ordering.text,
+    bg: Colors.status.tables.ordering.bg,
     icon: ShoppingCart,
   },
-  eating: { label: "Eating", color: "#8B5CF6", bg: "#F5F3FF", icon: Utensils },
+  eating: {
+    label: "Eating",
+    color: Colors.status.tables.eating.text,
+    bg: Colors.status.tables.eating.bg,
+    icon: Utensils,
+  },
   billing: {
     label: "Billing",
-    color: "#EF4444",
-    bg: "#FEF2F2",
+    color: Colors.status.tables.billing.text,
+    bg: Colors.status.tables.billing.bg,
     icon: CreditCard,
   },
 };
@@ -312,7 +316,7 @@ export const TablesScreen = () => {
   const getNextTakeawayNumber = () => {
     const today = new Date().toDateString();
     const todaysTakeaways = getTakeawayOrders().filter(
-      (o) => new Date(o.createdAt).toDateString() === today
+      (o) => new Date(o.createdAt).toDateString() === today,
     );
     return todaysTakeaways.length + 1;
   };
@@ -351,18 +355,39 @@ export const TablesScreen = () => {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.statsScroll}
         >
-          <View style={[styles.statCard, { backgroundColor: "#ECFDF5" }]}>
-            <CheckCircle2 size={20} color="#059669" />
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: Colors.status.tables.available.bg },
+            ]}
+          >
+            <CheckCircle2
+              size={20}
+              color={Colors.status.tables.available.text}
+            />
             <Text style={styles.statValue}>{stats.available}</Text>
             <Text style={styles.statLabel}>Available</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: "#EFF6FF" }]}>
-            <User size={20} color="#2563EB" />
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: Colors.status.tables.occupied.bg },
+            ]}
+          >
+            <User size={20} color={Colors.status.tables.occupied.text} />
             <Text style={styles.statValue}>{stats.occupied}</Text>
             <Text style={styles.statLabel}>Occupied</Text>
           </View>
-          <View style={[styles.statCard, { backgroundColor: "#FFF7ED" }]}>
-            <ShoppingBag size={20} color="#EA580C" />
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: Colors.status.orders.submitted.bg },
+            ]}
+          >
+            <ShoppingBag
+              size={20}
+              color={Colors.status.orders.submitted.text}
+            />
             <Text style={styles.statValue}>{stats.takeaway}</Text>
             <Text style={styles.statLabel}>Takeaway</Text>
           </View>
@@ -385,7 +410,10 @@ export const TablesScreen = () => {
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={[styles.tab, activeTab === "takeaway" && styles.activeTab]}
+          style={[
+            styles.tab,
+            activeTab === "takeaway" && { backgroundColor: Colors.orange },
+          ]}
           onPress={() => setActiveTab("takeaway")}
         >
           <Text
@@ -397,28 +425,32 @@ export const TablesScreen = () => {
             Takeaway
           </Text>
         </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.addTableTabBtn}
-          onPress={() => setIsAddTableModalVisible(true)}
-        >
-          <Plus size={20} color="#011739" />
-        </TouchableOpacity>
+        {activeTab === "takeaway" ? (
+          <TouchableOpacity
+            style={[styles.addTableTabBtn, { backgroundColor: Colors.orange }]}
+            onPress={() => setIsTakeawayModalVisible(true)}
+          >
+            <Plus size={20} color={Colors.text.white} />
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={styles.addTableTabBtn}
+            onPress={() => setIsAddTableModalVisible(true)}
+          >
+            <Plus size={20} color={Colors.text.white} />
+          </TouchableOpacity>
+        )}
       </View>
 
-      <View style={{ flex: 1, backgroundColor: "#F8FAFC" }}>
+      <View style={{ flex: 1, backgroundColor: Colors.background }}>
         {loading ? (
-          <ActivityIndicator
-            style={{ marginTop: 40 }}
-            color="#011739"
-            size="large"
-          />
+          <ListSkeleton count={6} />
         ) : activeTab === "tables" ? (
           <ScrollView contentContainerStyle={styles.scrollContent}>
             {Object.entries(groupedTables).map(([location, locationTables]) => (
               <View key={location} style={styles.locationSection}>
                 <View style={styles.locationHeader}>
-                  <MapPin size={16} color="#64748B" />
+                  <MapPin size={16} color={Colors.text.secondary} />
                   <Text style={styles.locationTitle}>{location}</Text>
                   <Text style={styles.locationCount}>
                     {locationTables.length} Tables
@@ -478,28 +510,69 @@ export const TablesScreen = () => {
           <FlatList
             data={getTakeawayOrders()}
             keyExtractor={(item) => item.id}
+            numColumns={2}
+            columnWrapperStyle={styles.takeawayColumnWrapper}
             contentContainerStyle={styles.takeawayList}
             renderItem={({ item }) => {
               const STATUS_COLORS = {
-                submitted:  { bg: "#FFF7ED", border: "#FDBA74", dot: "#EA580C", text: "#C2410C" },
-                preparing:  { bg: "#FFFBEB", border: "#FCD34D", dot: "#D97706", text: "#B45309" },
-                pending:    { bg: "#FEF2F2", border: "#FCA5A5", dot: "#DC2626", text: "#B91C1C" },
-                ready:      { bg: "#EFF6FF", border: "#93C5FD", dot: "#2563EB", text: "#1D4ED8" },
-                served:     { bg: "#F5F3FF", border: "#C4B5FD", dot: "#7C3AED", text: "#6D28D9" },
-                completed:  { bg: "#ECFDF5", border: "#6EE7B7", dot: "#059669", text: "#047857" },
+                submitted: {
+                  bg: Colors.status.orders.submitted.bg,
+                  border: Colors.status.orders.submitted.bg,
+                  dot: Colors.status.orders.submitted.text,
+                  text: Colors.status.orders.submitted.text,
+                },
+                preparing: {
+                  bg: Colors.status.orders.preparing.bg,
+                  border: Colors.status.orders.preparing.bg,
+                  dot: Colors.status.orders.preparing.text,
+                  text: Colors.status.orders.preparing.text,
+                },
+                pending: {
+                  bg: Colors.status.orders.pending.bg,
+                  border: Colors.status.orders.pending.bg,
+                  dot: Colors.status.orders.pending.text,
+                  text: Colors.status.orders.pending.text,
+                },
+                ready: {
+                  bg: Colors.status.orders.ready.bg,
+                  border: Colors.status.orders.ready.bg,
+                  dot: Colors.status.orders.ready.text,
+                  text: Colors.status.orders.ready.text,
+                },
+                served: {
+                  bg: Colors.status.orders.served.bg,
+                  border: Colors.status.orders.served.bg,
+                  dot: Colors.status.orders.served.text,
+                  text: Colors.status.orders.served.text,
+                },
+                completed: {
+                  bg: Colors.status.orders.completed.bg,
+                  border: Colors.status.orders.completed.bg,
+                  dot: Colors.status.orders.completed.text,
+                  text: Colors.status.orders.completed.text,
+                },
               };
-              const sc = STATUS_COLORS[item.status] || { bg: "#F8FAFC", border: "#E2E8F0", dot: "#64748B", text: "#475569" };
-              const tkaNum = item.takeawayNumber ||
+              const sc = STATUS_COLORS[item.status] || {
+                text: Colors.text.secondary,
+              };
+              const tkaNum =
+                item.takeawayNumber ||
                 item.orderNumber?.replace(/^(TKA|ORD)-?/, "") ||
                 "–";
               const createdTime = item.createdAt
-                ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                ? new Date(item.createdAt).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
                 : "";
               const itemCount = item.items?.length || 0;
 
               return (
                 <TouchableOpacity
-                  style={[styles.takeawayCard, { backgroundColor: sc.bg, borderColor: sc.border }]}
+                  style={[
+                    styles.takeawayCard,
+                    { backgroundColor: sc.bg, borderColor: sc.border },
+                  ]}
                   activeOpacity={0.82}
                   onPress={() =>
                     navigation.navigate("Billing", {
@@ -509,12 +582,29 @@ export const TablesScreen = () => {
                   }
                 >
                   {/* Header row */}
-                  <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
-                    <View style={[styles.takeawayDot, { backgroundColor: sc.dot }]} />
-                    <Text style={[styles.takeawayOrderNum, { color: sc.text }]}>TKA-{tkaNum}</Text>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      marginBottom: 10,
+                    }}
+                  >
+                    <View
+                      style={[styles.takeawayDot, { backgroundColor: sc.dot }]}
+                    />
+                    <Text style={[styles.takeawayOrderNum, { color: sc.text }]}>
+                      TKA-{tkaNum}
+                    </Text>
                     <View style={{ flex: 1 }} />
-                    <View style={[styles.takeawayStatusBadge, { backgroundColor: sc.border }]}>
-                      <Text style={[styles.takeawayStatusText, { color: sc.text }]}>
+                    <View
+                      style={[
+                        styles.takeawayStatusBadge,
+                        { backgroundColor: sc.border },
+                      ]}
+                    >
+                      <Text
+                        style={[styles.takeawayStatusText, { color: sc.text }]}
+                      >
                         {item.status?.toUpperCase()}
                       </Text>
                     </View>
@@ -525,13 +615,19 @@ export const TablesScreen = () => {
                     {item.customerName || "Walk-in Customer"}
                   </Text>
                   {item.customerPhone ? (
-                    <Text style={styles.takeawayPhone}>📞 {item.customerPhone}</Text>
+                    <Text style={styles.takeawayPhone}>
+                      📞 {item.customerPhone}
+                    </Text>
                   ) : null}
 
                   {/* Meta row */}
                   <View style={styles.takeawayMeta}>
-                    <Text style={styles.takeawayMetaText}>🕐 {createdTime}</Text>
-                    <Text style={styles.takeawayMetaText}>🍽 {itemCount} item{itemCount !== 1 ? "s" : ""}</Text>
+                    <Text style={styles.takeawayMetaText}>
+                      🕐 {createdTime}
+                    </Text>
+                    <Text style={styles.takeawayMetaText}>
+                      🍽 {itemCount} item{itemCount !== 1 ? "s" : ""}
+                    </Text>
                     <Text style={[styles.takeawayValue, { color: sc.text }]}>
                       ₹{item.total?.toFixed(2)}
                     </Text>
@@ -548,7 +644,7 @@ export const TablesScreen = () => {
                       );
                     }}
                   >
-                    <Trash2 size={14} color="#EF4444" />
+                    <Trash2 size={14} color={Colors.error} />
                     <Text style={styles.tkaDeleteText}>Cancel</Text>
                   </TouchableOpacity>
                 </TouchableOpacity>
@@ -556,14 +652,16 @@ export const TablesScreen = () => {
             }}
             ListEmptyComponent={
               <View style={styles.empty}>
-                <Truck size={48} color="#CBD5E1" />
+                <Truck size={48} color={Colors.text.muted} />
                 <Text style={styles.emptyText}>No takeaway orders</Text>
-                <Text style={styles.emptySubtext}>Tap + to create a new takeaway order</Text>
+                <Text style={styles.emptySubtext}>
+                  Tap + to create a new takeaway order
+                </Text>
                 <TouchableOpacity
                   style={styles.addTakeawayBtn}
                   onPress={() => setIsTakeawayModalVisible(true)}
                 >
-                  <PlusCircle size={20} color="#fff" />
+                  <PlusCircle size={20} color={Colors.text.white} />
                   <Text style={styles.addTakeawayText}>New Takeaway</Text>
                 </TouchableOpacity>
               </View>
@@ -571,23 +669,6 @@ export const TablesScreen = () => {
           />
         )}
       </View>
-
-      {/* FAB — add table on tables tab, new takeaway on takeaway tab */}
-      {activeTab === "takeaway" ? (
-        <TouchableOpacity
-          style={[styles.fab, { backgroundColor: "#EA580C" }]}
-          onPress={() => setIsTakeawayModalVisible(true)}
-        >
-          <Truck size={26} color="#fff" />
-        </TouchableOpacity>
-      ) : (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => setIsAddTableModalVisible(true)}
-        >
-          <Plus size={28} color="#fff" />
-        </TouchableOpacity>
-      )}
 
       {/* Takeaway Customer Info Modal */}
       <Modal
@@ -643,7 +724,7 @@ export const TablesScreen = () => {
               <TouchableOpacity
                 style={[
                   styles.primaryBtn,
-                  { backgroundColor: "#EA580C", marginTop: 4 },
+                  { backgroundColor: Colors.orange, marginTop: 4 },
                 ]}
                 onPress={() => {
                   if (!takeawayCustomerName.trim()) {
@@ -690,7 +771,7 @@ export const TablesScreen = () => {
                 style={styles.closeBtn}
                 onPress={() => setIsAddTableModalVisible(false)}
               >
-                <X size={20} color="#4B5563" />
+                <X size={20} color={Colors.text.secondary} />
               </TouchableOpacity>
             </View>
 
@@ -709,7 +790,7 @@ export const TablesScreen = () => {
                     }
                     keyboardType="numeric"
                     placeholder="e.g. 12"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={Colors.text.muted}
                   />
                 </View>
 
@@ -721,7 +802,7 @@ export const TablesScreen = () => {
                     onChangeText={(v) => setAddForm((f) => ({ ...f, size: v }))}
                     keyboardType="numeric"
                     placeholder="e.g. 4"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={Colors.text.muted}
                   />
                 </View>
 
@@ -745,7 +826,7 @@ export const TablesScreen = () => {
                           <MapPin
                             size={14}
                             color={
-                              addForm.location === loc.name ? "#fff" : "#64748B"
+                              addForm.location === loc.name ? Colors.text.white : Colors.text.secondary
                             }
                           />
                           <Text
@@ -837,7 +918,7 @@ export const TablesScreen = () => {
                   styles.statusNotice,
                   {
                     backgroundColor:
-                      STATUS_CONFIG[selectedTable?.status]?.bg || "#F1F5F9",
+                      STATUS_CONFIG[selectedTable?.status]?.bg || Colors.surfaceAlt,
                   },
                 ]}
               >
@@ -847,7 +928,7 @@ export const TablesScreen = () => {
                     {
                       color:
                         STATUS_CONFIG[selectedTable?.status]?.color ||
-                        "#64748B",
+                        Colors.text.secondary,
                     },
                   ]}
                 >
@@ -872,10 +953,10 @@ export const TablesScreen = () => {
                     <View
                       style={[
                         styles.actionIcon,
-                        { backgroundColor: "#DBEAFE" },
+                        { backgroundColor: Colors.status.orders.submitted.bg },
                       ]}
                     >
-                      <Plus size={24} color="#2563EB" />
+                      <Plus size={24} color={Colors.secondary} />
                     </View>
                     <Text style={styles.actionLabel}>New Order</Text>
                   </TouchableOpacity>
@@ -897,10 +978,10 @@ export const TablesScreen = () => {
                       <View
                         style={[
                           styles.actionIcon,
-                          { backgroundColor: "#DCFCE7" },
+                          { backgroundColor: Colors.status.orders.ready.bg },
                         ]}
                       >
-                        <ShoppingCart size={24} color="#16A34A" />
+                        <ShoppingCart size={24} color={Colors.success} />
                       </View>
                       <Text style={styles.actionLabel}>Add Items</Text>
                     </TouchableOpacity>
@@ -918,10 +999,10 @@ export const TablesScreen = () => {
                       <View
                         style={[
                           styles.actionIcon,
-                          { backgroundColor: "#FDF2F8" },
+                          { backgroundColor: Colors.status.tables.billing.bg },
                         ]}
                       >
-                        <CreditCard size={24} color="#DB2777" />
+                        <CreditCard size={24} color={Colors.status.tables.billing.text} />
                       </View>
                       <Text style={styles.actionLabel}>Billing</Text>
                     </TouchableOpacity>
@@ -938,10 +1019,10 @@ export const TablesScreen = () => {
                       <View
                         style={[
                           styles.actionIcon,
-                          { backgroundColor: "#FEE2E2" },
+                          { backgroundColor: Colors.status.orders.billing.bg },
                         ]}
                       >
-                        <Trash2 size={24} color="#EF4444" />
+                        <Trash2 size={24} color={Colors.error} />
                       </View>
                       <Text style={styles.actionLabel}>Cancel</Text>
                     </TouchableOpacity>
@@ -955,7 +1036,7 @@ export const TablesScreen = () => {
                   <View
                     style={[styles.actionIcon, { backgroundColor: "#F1F5F9" }]}
                   >
-                    <Settings size={24} color="#64748B" />
+                    <Settings size={24} color={Colors.text.secondary} />
                   </View>
                   <Text style={styles.actionLabel}>Settings</Text>
                 </TouchableOpacity>
@@ -967,7 +1048,7 @@ export const TablesScreen = () => {
                   <View
                     style={[styles.actionIcon, { backgroundColor: "#F1F5F9" }]}
                   >
-                    <QrCode size={24} color="#64748B" />
+                    <QrCode size={24} color={Colors.text.secondary} />
                   </View>
                   <Text style={styles.actionLabel}>QR Code</Text>
                 </TouchableOpacity>
@@ -1021,7 +1102,7 @@ export const TablesScreen = () => {
                     }
                     keyboardType="numeric"
                     placeholder="e.g. 5"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={Colors.text.muted}
                   />
                 </View>
 
@@ -1035,7 +1116,7 @@ export const TablesScreen = () => {
                     }
                     keyboardType="numeric"
                     placeholder="e.g. 4"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={Colors.text.muted}
                   />
                 </View>
 
@@ -1063,8 +1144,8 @@ export const TablesScreen = () => {
                             size={14}
                             color={
                               settingsForm.location === loc.name
-                                ? "#fff"
-                                : "#64748B"
+                                ? Colors.text.white
+                                : Colors.text.secondary
                             }
                           />
                           <Text
@@ -1093,7 +1174,7 @@ export const TablesScreen = () => {
                       setSettingsForm((f) => ({ ...f, notes: v }))
                     }
                     placeholder="Any special notes about this table..."
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={Colors.text.muted}
                     multiline
                   />
                 </View>
@@ -1107,7 +1188,7 @@ export const TablesScreen = () => {
                   disabled={isSavingSettings}
                 >
                   {isSavingSettings ? (
-                    <ActivityIndicator color="#fff" size="small" />
+                    <ActivityIndicator color={Colors.text.white} size="small" />
                   ) : (
                     <Text style={styles.primaryBtnText}>Save Changes</Text>
                   )}
@@ -1117,7 +1198,7 @@ export const TablesScreen = () => {
                   style={styles.dangerBtn}
                   onPress={() => handleDeleteTable(selectedTable)}
                 >
-                  <Trash2 size={16} color="#EF4444" />
+                  <Trash2 size={16} color={Colors.error} />
                   <Text style={styles.dangerBtnText}>Delete Table</Text>
                 </TouchableOpacity>
               </View>
@@ -1162,7 +1243,7 @@ export const TablesScreen = () => {
                 <QRCode
                   value={`${RESTRO_BASE_URL}/customer-order?table=${qrTable?.id}`}
                   size={164}
-                  color="#011739"
+                  color={Colors.primary}
                   backgroundColor="transparent"
                   quietZone={8}
                 />
@@ -1197,7 +1278,7 @@ export const TablesScreen = () => {
                   style={[
                     styles.qrInfoVal,
                     {
-                      color: STATUS_CONFIG[qrTable?.status]?.color || "#10B981",
+                      color: STATUS_CONFIG[qrTable?.status]?.color || Colors.status.tables.available.text,
                     },
                   ]}
                 >
@@ -1214,70 +1295,92 @@ export const TablesScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
+  safeArea: { flex: 1, backgroundColor: Colors.background },
   statsContainer: {
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
   statsScroll: { paddingHorizontal: 16, gap: 12 },
   statCard: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: Theme.borderRadius.lg,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.05)",
+    borderColor: Colors.border,
   },
-  statValue: { fontSize: 18, fontWeight: "800", color: "#1E293B" },
-  statLabel: { fontSize: 12, fontWeight: "600", color: "#64748B" },
+  statValue: {
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
+  statLabel: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.text.secondary,
+  },
 
   tabContainer: {
     flexDirection: "row",
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     padding: 16,
     gap: 12,
   },
   tab: {
     flex: 1,
     justifyContent: "center",
-    borderRadius: 12,
+    borderRadius: Theme.borderRadius.md,
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
   },
-  activeTab: { backgroundColor: "#011739" },
-  tabText: { fontSize: 13, fontWeight: "700", color: "#64748B" },
-  activeTabText: { color: "#fff" },
+  activeTab: { backgroundColor: Colors.primary },
+  tabText: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  activeTabText: { color: Colors.text.white },
   addTableTabBtn: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
 
   scrollContent: { padding: 16, gap: 20 },
   locationSection: { gap: 12 },
   locationHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  locationTitle: { fontSize: 16, fontWeight: "800", color: "#1E293B", flex: 1 },
-  locationCount: { fontSize: 12, color: "#94A3B8", fontWeight: "600" },
+  locationTitle: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+    flex: 1,
+  },
+  locationCount: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
   locationGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
 
   smallCard: {
-    width: "30%",
-    backgroundColor: "#fff",
-    borderRadius: 16,
+    width: "30.5%",
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.lg,
     padding: 12,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.divider,
     position: "relative",
+    ...Theme.shadows.sm,
   },
   smallIconBox: {
     width: 40,
@@ -1287,8 +1390,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 6,
   },
-  smallTableName: { fontSize: 14, fontWeight: "800", color: "#1E293B" },
-  smallTableSize: { fontSize: 10, color: "#94A3B8", fontWeight: "600" },
+  smallTableName: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
+  smallTableSize: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
   dot: {
     width: 8,
     height: 8,
@@ -1300,23 +1411,27 @@ const styles = StyleSheet.create({
   miniBadge: {
     position: "absolute",
     bottom: -6,
-    backgroundColor: "#3B82F6",
+    backgroundColor: Colors.secondary,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
   },
-  miniBadgeText: { color: "#fff", fontSize: 8, fontWeight: "800" },
+  miniBadgeText: { color: Colors.text.white, fontSize: 8, fontWeight: "800" },
 
-  takeawayList: { padding: 16, gap: 12 },
+  takeawayList: { padding: 12, gap: 12 },
+  takeawayColumnWrapper: { justifyContent: "space-between", gap: 10 },
   takeawayCard: {
+    flex: 1,
+    maxWidth: "48.5%",
     borderRadius: 18,
-    padding: 16,
+    padding: 12,
     borderWidth: 1.5,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 3,
+    marginBottom: 4,
   },
   takeawayDot: {
     width: 10,
@@ -1325,8 +1440,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   takeawayOrderNum: {
-    fontSize: 16,
-    fontWeight: "800",
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
     letterSpacing: 0.5,
   },
   takeawayStatusBadge: {
@@ -1340,34 +1455,33 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   takeawayCustomerName: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#1E293B",
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
     marginBottom: 2,
   },
   takeawayPhone: {
-    fontSize: 12,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.secondary,
     marginBottom: 8,
   },
   takeawayMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 4,
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "rgba(0,0,0,0.06)",
+    borderTopColor: Colors.divider,
   },
   takeawayMetaText: {
-    fontSize: 12,
-    color: "#64748B",
+    color: Colors.text.secondary,
     fontWeight: "600",
   },
   takeawayValue: {
-    fontSize: 15,
-    fontWeight: "900",
-    marginLeft: "auto",
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.black,
+    marginTop: 4,
   },
   tkaDeleteBtn: {
     flexDirection: "row",
@@ -1378,11 +1492,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: `${Colors.error}14`,
   },
   tkaDeleteText: {
     fontSize: 12,
-    color: "#EF4444",
+    color: Colors.error,
     fontWeight: "700",
   },
 
@@ -1393,30 +1507,26 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#011739",
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
+    ...Theme.shadows.lg,
   },
   addTakeawayBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#EF4444",
+    backgroundColor: Colors.error,
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     marginTop: 20,
   },
-  addTakeawayText: { color: "#fff", fontWeight: "700" },
+  addTakeawayText: { color: Colors.text.white, fontWeight: "700" },
   smallCancelBtn: {
     padding: 8,
     borderRadius: 8,
-    backgroundColor: "#FEE2E2",
+    backgroundColor: `${Colors.error}14`,
   },
   // Rest of existing styles (if needed)
   modalOverlay: {
@@ -1426,9 +1536,9 @@ const styles = StyleSheet.create({
   },
   modalDismiss: { flex: 1 },
   modalContent: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     padding: 24,
     minHeight: 350,
   },
@@ -1438,22 +1548,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 20,
   },
-  modalTitle: { fontSize: 24, fontWeight: "800", color: "#1F2937" },
-  modalSubtitle: { fontSize: 14, color: "#6B7280", marginTop: 2 },
+  modalTitle: {
+    fontSize: Theme.typography.fontSizes.xxl,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
+  modalSubtitle: {
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
+    marginTop: 2,
+  },
   closeBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: Colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
-  closeBtnText: { fontSize: 18, color: "#4B5563", fontWeight: "600" },
+  closeBtnText: {
+    fontSize: Theme.typography.fontSizes.lg,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
   modalBody: { gap: 20 },
   statusNotice: { padding: 12, borderRadius: 12, alignItems: "center" },
   statusNoticeText: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
     textTransform: "uppercase",
   },
   actionGrid: {
@@ -1472,42 +1594,50 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   actionLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#4B5563",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
     textAlign: "center",
   },
   empty: { flex: 1, alignItems: "center", paddingTop: 80 },
   emptyText: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#94A3B8",
+    color: Colors.text.muted,
     marginTop: 16,
   },
-  emptySubtext: { fontSize: 13, color: "#CBD5E1", marginTop: 4 },
+  emptySubtext: { fontSize: 13, color: Colors.text.muted, marginTop: 4 },
 
   // Settings modal styles
   formGroup: { gap: 6 },
-  label: { fontSize: 13, fontWeight: "700", color: "#374151" },
+  label: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
   inputField: {
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    borderRadius: 12,
+    borderColor: Colors.border,
+    borderRadius: Theme.borderRadius.lg,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    fontSize: 14,
-    color: "#1E293B",
-    backgroundColor: "#F8FAFC",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.primary,
+    backgroundColor: Colors.background,
   },
   primaryBtn: {
-    backgroundColor: "#011739",
-    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    borderRadius: Theme.borderRadius.lg,
     paddingVertical: 14,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 4,
   },
-  primaryBtnText: { color: "#fff", fontSize: 16, fontWeight: "700" },
+  primaryBtnText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+  },
   locationSelector: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -1520,22 +1650,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     gap: 6,
   },
   locationChipActive: {
-    backgroundColor: "#011739",
-    borderColor: "#011739",
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   locationChipText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#475569",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.text.secondary,
   },
   locationChipActiveText: {
-    color: "#fff",
+    color: Colors.text.white,
   },
   dangerBtn: {
     flexDirection: "row",
@@ -1543,20 +1673,24 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     paddingVertical: 13,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     borderWidth: 1.5,
-    borderColor: "#FCA5A5",
-    backgroundColor: "#FEF2F2",
+    borderColor: `${Colors.error}1A`,
+    backgroundColor: `${Colors.error}0D`,
     marginTop: 2,
     marginBottom: 8,
   },
-  dangerBtnText: { color: "#EF4444", fontWeight: "700", fontSize: 14 },
+  dangerBtnText: {
+    color: Colors.error,
+    fontWeight: Theme.typography.fontWeights.bold,
+    fontSize: Theme.typography.fontSizes.sm,
+  },
 
   // QR Code modal styles
   qrModalContent: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     padding: 24,
     paddingBottom: 32,
   },
@@ -1567,18 +1701,18 @@ const styles = StyleSheet.create({
   qrBox: {
     width: 196,
     height: 196,
-    borderRadius: 24,
-    backgroundColor: "#F0F9FF",
+    borderRadius: Theme.borderRadius.xxl,
+    backgroundColor: Colors.surfaceAlt,
     borderWidth: 2,
-    borderColor: "#BAE6FD",
+    borderColor: Colors.border,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
   },
   qrTableLabel: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: "#011739",
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
     letterSpacing: 0.5,
     marginBottom: 4,
   },
@@ -1590,35 +1724,39 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   qrUrlBox: {
-    backgroundColor: "#F1F5F9",
-    borderRadius: 10,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: Theme.borderRadius.md,
     paddingHorizontal: 16,
     paddingVertical: 10,
     alignSelf: "stretch",
     marginBottom: 20,
   },
   qrUrl: {
-    fontSize: 11,
-    color: "#475569",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
     textAlign: "center",
   },
   qrInfoRow: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F8FAFC",
-    borderRadius: 16,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.lg,
     paddingVertical: 16,
     paddingHorizontal: 12,
   },
   qrInfoItem: { flex: 1, alignItems: "center", gap: 4 },
-  qrInfoVal: { fontSize: 13, fontWeight: "800", color: "#1E293B" },
+  qrInfoVal: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
   qrInfoKey: {
-    fontSize: 10,
-    color: "#94A3B8",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  qrInfoDivider: { width: 1, height: 32, backgroundColor: "#E2E8F0" },
+  qrInfoDivider: { width: 1, height: 32, backgroundColor: Colors.border },
 });

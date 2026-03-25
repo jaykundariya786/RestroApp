@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -12,11 +12,11 @@ import {
   Switch,
   ActivityIndicator,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../hooks/useAuth";
 import { useFirebaseService } from "../contexts/FirebaseServiceContext";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
 import { IMAGES } from "../assets";
+import { Theme, Colors } from "../theme";
 import {
   useFirestoreCollection,
   updateDocument,
@@ -24,63 +24,47 @@ import {
   deleteDocument,
 } from "../hooks/useFirestore";
 import {
-  User,
-  Mail,
   Shield,
   Store,
-  Bell,
   HelpCircle,
   ChevronRight,
   LogOut,
-  Settings,
-  Lock,
   CreditCard,
   Building2,
   Info,
-  ChevronLeft,
-  MapPin,
-  Phone,
   Clock,
   Plus,
   Trash2,
   Edit2,
   X,
-  QrCode,
-  Banknote,
   AlertTriangle,
   CheckCircle2,
 } from "lucide-react-native";
 import { useNavigation } from "@react-navigation/native";
 
-const NAVY = "#011739";
-
-const PaymentToggle = ({ label, icon: Icon, value, onValueChange }) => (
-  <View style={modalStyles.paymentRow}>
-    <View style={modalStyles.paymentLabelGroup}>
-      <Icon size={18} color={NAVY} />
-      <Text style={modalStyles.paymentLabel}>{label}</Text>
-    </View>
-    <Switch value={value} onValueChange={onValueChange} />
-  </View>
-);
+const NAVY = Colors.primary;
 
 const SettingRow = ({ icon: Icon, label, value, onPress, danger }) => (
   <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.7}>
     <View
       style={[
         styles.rowIcon,
-        { backgroundColor: danger ? "#FEE2E2" : "#EEF2FF" },
+        {
+          backgroundColor: danger
+            ? `${Colors.error}1A`
+            : `${Colors.info}1A`,
+        },
       ]}
     >
-      <Icon size={18} color={danger ? "#DC2626" : NAVY} />
+      <Icon size={18} color={danger ? Colors.error : Colors.primary} />
     </View>
     <View style={styles.rowContent}>
-      <Text style={[styles.rowLabel, danger && { color: "#DC2626" }]}>
+      <Text style={[styles.rowLabel, danger && { color: Colors.error }]}>
         {label}
       </Text>
       {value ? <Text style={styles.rowValue}>{value}</Text> : null}
     </View>
-    <ChevronRight size={16} color={danger ? "#DC2626" : "#CBD5E1"} />
+    <ChevronRight size={16} color={danger ? Colors.error : Colors.text.muted} />
   </TouchableOpacity>
 );
 
@@ -88,13 +72,18 @@ export const SettingsScreen = () => {
   const { user, signOut } = useAuth();
   const navigation = useNavigation();
   const { firebaseServiceStatus } = useFirebaseService();
+
+  const isAdmin =
+    user?.role === "admin" ||
+    user?.role === "owner" ||
+    user?.role === "administrator";
+
+  const isManager = isAdmin || user?.role === "manager";
   // Settings from Firestore
-  const { data: firestoreSettings = [], loading: settingsLoading } =
-    useFirestoreCollection("settings");
-  const { data: tableLocations = [], loading: locationsLoading } =
+  const { data: firestoreSettings = [] } = useFirestoreCollection("settings");
+  const { data: tableLocations = [] } =
     useFirestoreCollection("table_locations");
-  const { data: categories = [], loading: categoriesLoading } =
-    useFirestoreCollection("categories");
+  const { data: categories = [] } = useFirestoreCollection("categories");
 
   // Modal State
   const [activeModal, setActiveModal] = useState(null);
@@ -345,7 +334,7 @@ export const SettingsScreen = () => {
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={Colors.text.white} />
               ) : (
                 <Text style={modalStyles.saveBtnText}>Save Profile</Text>
               )}
@@ -413,9 +402,9 @@ export const SettingsScreen = () => {
                   flexDirection: "row",
                   justifyContent: "space-between",
                   alignItems: "center",
-                  backgroundColor: "#F8FAFC",
+                  backgroundColor: Colors.background,
                   padding: 12,
-                  borderRadius: 12,
+                  borderRadius: Theme.borderRadius.md,
                 },
               ]}
             >
@@ -436,7 +425,7 @@ export const SettingsScreen = () => {
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={Colors.text.white} />
               ) : (
                 <Text style={modalStyles.saveBtnText}>Save Billing Config</Text>
               )}
@@ -472,7 +461,7 @@ export const SettingsScreen = () => {
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={Colors.text.white} />
               ) : (
                 <Text style={modalStyles.saveBtnText}>Save Hours</Text>
               )}
@@ -509,7 +498,7 @@ export const SettingsScreen = () => {
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={Colors.text.white} />
               ) : (
                 <Text style={modalStyles.saveBtnText}>
                   {editingCat ? "Update" : "Add"} Category
@@ -522,7 +511,7 @@ export const SettingsScreen = () => {
                 <View key={cat.id} style={modalStyles.listItem}>
                   <View>
                     <Text style={modalStyles.listText}>{cat.name}</Text>
-                    <Text style={{ fontSize: 10, color: "#94A3B8" }}>
+                    <Text style={{ fontSize: 10, color: Colors.text.muted }}>
                       Order: {cat.displayOrder}
                     </Text>
                   </View>
@@ -542,7 +531,7 @@ export const SettingsScreen = () => {
                     <TouchableOpacity
                       onPress={() => deleteDocument("categories", cat.id)}
                     >
-                      <Trash2 size={16} color="#EF4444" />
+                      <Trash2 size={16} color={Colors.error} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -568,7 +557,7 @@ export const SettingsScreen = () => {
                 ]}
                 onPress={handleLocationSubmit}
               >
-                <Plus size={20} color="#fff" />
+                <Plus size={20} color={Colors.text.white} />
               </TouchableOpacity>
             </View>
             <ScrollView style={{ maxHeight: 300 }}>
@@ -587,7 +576,7 @@ export const SettingsScreen = () => {
                     <TouchableOpacity
                       onPress={() => deleteDocument("table_locations", loc.id)}
                     >
-                      <Trash2 size={16} color="#EF4444" />
+                      <Trash2 size={16} color={Colors.error} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -613,6 +602,7 @@ export const SettingsScreen = () => {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <Text style={styles.sectionHeader}>Personal Account</Text>
         {/* Profile Center */}
         <View style={styles.profileSection}>
           <View style={styles.profileCard}>
@@ -637,80 +627,73 @@ export const SettingsScreen = () => {
           </View>
         </View>
 
-        {/* Account Settings */}
-        <Text style={styles.sectionHeader}>Personal Account</Text>
-        <View style={styles.cardGroup}>
-          <SettingRow
-            icon={User}
-            label="Profile Information"
-            value={user?.name}
-          />
-          <View style={styles.divider} />
-          <SettingRow icon={Lock} label="Security & Password" />
-          <View style={styles.divider} />
-          <SettingRow icon={Bell} label="Push Notifications" value="Enabled" />
-        </View>
-
         {/* Business Settings */}
-        <Text style={styles.sectionHeader}>Business & POS</Text>
-        <View style={styles.cardGroup}>
-          <TouchableOpacity
-            style={styles.businessCard}
-            onPress={() => setActiveModal("profile")}
-          >
-            <View style={styles.businessLogoBox}>
-              <Image
-                source={IMAGES.Logo}
-                style={styles.businessNameLogo}
-                resizeMode="contain"
+        {isAdmin && (
+          <>
+            <Text style={styles.sectionHeader}>Business & POS</Text>
+            <View style={styles.cardGroup}>
+              <TouchableOpacity
+                style={styles.businessCard}
+                onPress={() => setActiveModal("profile")}
+              >
+                <View style={styles.businessLogoBox}>
+                  <Image
+                    source={IMAGES.Logo}
+                    style={styles.businessNameLogo}
+                    resizeMode="contain"
+                  />
+                </View>
+                <View style={styles.businessInfo}>
+                  <Text style={styles.businessTitle}>Restaurant Profile</Text>
+                  <Text style={styles.businessSub}>
+                    {profileData.name || "Manage your brand"}
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={Colors.text.muted} />
+              </TouchableOpacity>
+              <View style={styles.divider} />
+              <SettingRow
+                icon={CreditCard}
+                label="Tax & Billing"
+                value={
+                  billingData.taxRate
+                    ? `${billingData.taxRate}% GST`
+                    : "Configure Tax"
+                }
+                onPress={() => setActiveModal("billing")}
               />
             </View>
-            <View style={styles.businessInfo}>
-              <Text style={styles.businessTitle}>Restaurant Profile</Text>
-              <Text style={styles.businessSub}>
-                {profileData.name || "Manage your brand"}
-              </Text>
-            </View>
-            <ChevronRight size={18} color="#94A3B8" />
-          </TouchableOpacity>
-          <View style={styles.divider} />
-          <SettingRow
-            icon={Building2}
-            label="Areas & Locations"
-            value={`${tableLocations.length} Areas`}
-            onPress={() => setActiveModal("locations")}
-          />
-          <View style={styles.divider} />
-          <SettingRow
-            icon={CreditCard}
-            label="Tax & Billing"
-            value={
-              billingData.taxRate
-                ? `${billingData.taxRate}% GST`
-                : "Configure Tax"
-            }
-            onPress={() => setActiveModal("billing")}
-          />
-        </View>
+          </>
+        )}
 
         {/* Menu & Ops */}
-        <Text style={styles.sectionHeader}>Operations</Text>
-        <View style={styles.cardGroup}>
-          <SettingRow
-            icon={Clock}
-            label="Business Hours"
-            value={`${opsData.openingTime} - ${opsData.closingTime}`}
-            onPress={() => setActiveModal("ops")}
-          />
-          <View style={styles.divider} />
-          <SettingRow
-            icon={Store}
-            label="Menu Categories"
-            value={`${categories.length} Categories`}
-            onPress={() => setActiveModal("categories")}
-          />
-        </View>
-
+        {(isAdmin || isManager) && (
+          <>
+            <Text style={styles.sectionHeader}>Operations</Text>
+            <View style={styles.cardGroup}>
+              <SettingRow
+                icon={Clock}
+                label="Business Hours"
+                value={`${opsData.openingTime} - ${opsData.closingTime}`}
+                onPress={() => setActiveModal("ops")}
+              />
+              <View style={styles.divider} />
+              <SettingRow
+                icon={Store}
+                label="Menu Categories"
+                value={`${categories.length} Categories`}
+                onPress={() => setActiveModal("categories")}
+              />
+              <View style={styles.divider} />
+              <SettingRow
+                icon={Building2}
+                label="Areas & Locations"
+                value={`${tableLocations.length} Areas`}
+                onPress={() => setActiveModal("locations")}
+              />
+            </View>
+          </>
+        )}
         {/* General Settings */}
         <Text style={styles.sectionHeader}>General</Text>
         <View style={styles.cardGroup}>
@@ -725,88 +708,89 @@ export const SettingsScreen = () => {
             danger
           />
         </View>
-
         {/* System & Service Status */}
-        <Text style={styles.sectionHeader}>System Status</Text>
-        <View style={styles.cardGroup}>
-          <View style={styles.serviceBanner}>
-            <View style={styles.serviceBannerHeader}>
-              <View style={styles.serviceIconContainer}>
-                {firebaseServiceStatus.status === "active" ? (
-                  <CheckCircle2 size={24} color="#10B981" />
-                ) : firebaseServiceStatus.status === "expired" ? (
-                  <AlertTriangle size={24} color="#EF4444" />
-                ) : (
-                  <Info size={24} color="#F59E0B" />
+        {isAdmin && (
+          <>
+            <Text style={styles.sectionHeader}>System Status</Text>
+            <View style={styles.cardGroup}>
+              <View style={styles.serviceBanner}>
+                <View style={styles.serviceBannerHeader}>
+                  <View style={styles.serviceIconContainer}>
+                    {firebaseServiceStatus.status === "active" ? (
+                      <CheckCircle2 size={24} color={Colors.success} />
+                    ) : firebaseServiceStatus.status === "expired" ? (
+                      <AlertTriangle size={24} color={Colors.error} />
+                    ) : (
+                      <Info size={24} color={Colors.warning} />
+                    )}
+                  </View>
+                  <View style={styles.serviceBannerInfo}>
+                    <Text style={styles.serviceBannerTitle}>
+                      Service Subscription
+                    </Text>
+                    <Text style={styles.serviceBannerSub}>
+                      {firebaseServiceStatus.status === "active"
+                        ? "Your service is currently active and fully operational"
+                        : firebaseServiceStatus.status === "expired"
+                          ? "Your service plan has expired. Data syncing is paused."
+                          : "Your service plan is currently disabled."}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.statusBadge2,
+                      {
+                        backgroundColor:
+                          firebaseServiceStatus.status === "active"
+                            ? Colors.status.orders.ready.bg
+                            : firebaseServiceStatus.status === "expired"
+                              ? Colors.status.tables.billing.bg
+                              : Colors.status.orders.pending.bg,
+                        borderColor:
+                          firebaseServiceStatus.status === "active"
+                            ? `${Colors.success}40`
+                            : firebaseServiceStatus.status === "expired"
+                              ? `${Colors.error}40`
+                              : `${Colors.warning}40`,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusBadgeText2,
+                        {
+                          color:
+                            firebaseServiceStatus.status === "active"
+                              ? Colors.success
+                              : firebaseServiceStatus.status === "expired"
+                                ? Colors.error
+                                : Colors.warning,
+                        },
+                      ]}
+                    >
+                      {firebaseServiceStatus.status.toUpperCase()}
+                    </Text>
+                  </View>
+                </View>
+
+                {firebaseServiceStatus.endDate && (
+                  <View style={styles.serviceBannerFooter}>
+                    <Text style={styles.serviceDateLabel}>Valid Until:</Text>
+                    <Text style={styles.serviceDateValue}>
+                      {new Date(
+                        firebaseServiceStatus.endDate,
+                      ).toLocaleDateString("en-IN", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    </Text>
+                  </View>
                 )}
               </View>
-              <View style={styles.serviceBannerInfo}>
-                <Text style={styles.serviceBannerTitle}>
-                  Service Subscription
-                </Text>
-                <Text style={styles.serviceBannerSub}>
-                  {firebaseServiceStatus.status === "active"
-                    ? "Your service is currently active and fully operational"
-                    : firebaseServiceStatus.status === "expired"
-                      ? "Your service plan has expired. Data syncing is paused."
-                      : "Your service plan is currently disabled."}
-                </Text>
-              </View>
-              <View
-                style={[
-                  styles.statusBadge2,
-                  {
-                    backgroundColor:
-                      firebaseServiceStatus.status === "active"
-                        ? "#DCFCE7"
-                        : firebaseServiceStatus.status === "expired"
-                          ? "#FEE2E2"
-                          : "#FEF3C7",
-                    borderColor:
-                      firebaseServiceStatus.status === "active"
-                        ? "#BBF7D0"
-                        : firebaseServiceStatus.status === "expired"
-                          ? "#FECACA"
-                          : "#FDE68A",
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusBadgeText2,
-                    {
-                      color:
-                        firebaseServiceStatus.status === "active"
-                          ? "#16A34A"
-                          : firebaseServiceStatus.status === "expired"
-                            ? "#DC2626"
-                            : "#D97706",
-                    },
-                  ]}
-                >
-                  {firebaseServiceStatus.status.toUpperCase()}
-                </Text>
-              </View>
             </View>
-
-            {firebaseServiceStatus.endDate && (
-              <View style={styles.serviceBannerFooter}>
-                <Text style={styles.serviceDateLabel}>Valid Until:</Text>
-                <Text style={styles.serviceDateValue}>
-                  {new Date(firebaseServiceStatus.endDate).toLocaleDateString(
-                    "en-IN",
-                    {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    },
-                  )}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-
+          </>
+        )}
         {/* Branding Footer */}
         <View style={styles.footer}>
           <Image
@@ -846,24 +830,19 @@ export const SettingsScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
+  safeArea: { flex: 1, backgroundColor: Colors.background },
   content: { padding: 20, paddingBottom: 60 },
   profileSection: {
-    marginBottom: 32,
+    marginBottom: 24,
   },
   profileCard: {
     padding: 24,
-    backgroundColor: "#fff",
-    borderRadius: 32,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xxl,
     flexDirection: "row",
     alignItems: "center",
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 4,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
   avatarContainer: {
     position: "relative",
@@ -872,83 +851,75 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
   },
   editAvatar: {
     position: "absolute",
     bottom: -4,
     right: -4,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 10,
+    borderRadius: Theme.borderRadius.sm,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    borderColor: Colors.border,
+    ...Theme.shadows.xs,
   },
   editAvatarText: {
-    fontSize: 9,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
   },
   profileInfo: {
     marginLeft: 20,
     flex: 1,
   },
   profileName: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: "#0F172A",
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.text.primary,
     letterSpacing: -0.5,
   },
   profileEmail: {
-    fontSize: 14,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "500",
+    fontWeight: Theme.typography.fontWeights.medium,
   },
   roleContainer: {
     flexDirection: "row",
     alignItems: "center",
     marginTop: 8,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
     alignSelf: "flex-start",
     paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: Theme.borderRadius.md,
     gap: 6,
   },
   roleText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.primary,
     textTransform: "uppercase",
   },
   sectionHeader: {
-    fontSize: 11,
-    fontWeight: "900",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.text.muted,
     marginBottom: 12,
     marginLeft: 4,
     textTransform: "uppercase",
     letterSpacing: 1.5,
   },
   cardGroup: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xl,
     marginBottom: 24,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 1,
+    borderColor: Colors.divider,
+    ...Theme.shadows.xs,
   },
   row: {
     flexDirection: "row",
@@ -960,14 +931,22 @@ const styles = StyleSheet.create({
   rowIcon: {
     width: 42,
     height: 42,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     alignItems: "center",
     justifyContent: "center",
   },
   rowContent: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: "700", color: "#1E293B" },
-  rowValue: { fontSize: 13, color: "#94A3B8", fontWeight: "600" },
-  divider: { height: 1.5, backgroundColor: "#F8FAFC", marginLeft: 80 },
+  rowLabel: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
+  rowValue: {
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
+  divider: { height: 1.5, backgroundColor: Colors.divider, marginLeft: 80 },
   businessCard: {
     padding: 20,
     flexDirection: "row",
@@ -985,12 +964,16 @@ const styles = StyleSheet.create({
     height: 30,
   },
   businessInfo: { flex: 1 },
-  businessTitle: { fontSize: 16, fontWeight: "800", color: "#0F172A" },
+  businessTitle: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
   businessSub: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "500",
+    fontWeight: Theme.typography.fontWeights.medium,
   },
   footer: {
     alignItems: "center",
@@ -1003,21 +986,21 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   footerTitle: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
     letterSpacing: 4,
     marginBottom: 12,
   },
   versionText: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#CBD5E1",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.muted,
     letterSpacing: 1,
   },
   serviceBanner: {
     padding: 20,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
   },
   serviceBannerHeader: {
     flexDirection: "row",
@@ -1028,36 +1011,36 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
   serviceBannerInfo: {
     flex: 1,
   },
   serviceBannerTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#0F172A",
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
     marginBottom: 2,
   },
   serviceBannerSub: {
-    fontSize: 12,
-    color: "#64748B",
-    fontWeight: "500",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.medium,
     lineHeight: 18,
   },
   statusBadge2: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: Theme.borderRadius.md,
     borderWidth: 1,
   },
   statusBadgeText2: {
-    fontSize: 10,
-    fontWeight: "800",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
     letterSpacing: 0.5,
   },
   serviceBannerFooter: {
@@ -1067,17 +1050,17 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 16,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
   },
   serviceDateLabel: {
-    fontSize: 13,
-    color: "#94A3B8",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   serviceDateValue: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
   },
 });
 
@@ -1088,9 +1071,9 @@ const modalStyles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheet: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     padding: 24,
     paddingTop: 12,
     minHeight: "50%",
@@ -1098,8 +1081,8 @@ const modalStyles = StyleSheet.create({
   handle: {
     width: 40,
     height: 5,
-    backgroundColor: "#E2E8F0",
-    borderRadius: 3,
+    backgroundColor: Colors.border,
+    borderRadius: Theme.borderRadius.xs,
     alignSelf: "center",
     marginBottom: 20,
   },
@@ -1113,41 +1096,37 @@ const modalStyles = StyleSheet.create({
     marginTop: 10,
   },
   title: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
     marginBottom: 24,
   },
   field: {
     marginBottom: 20,
   },
   label: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
     marginBottom: 8,
   },
   input: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.lg,
     padding: 14,
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#1E293B",
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.text.primary,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
   saveBtn: {
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: Theme.borderRadius.xl,
     alignItems: "center",
     marginTop: 10,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Theme.shadows.md,
   },
   saveBtnText: {
     color: "#fff",

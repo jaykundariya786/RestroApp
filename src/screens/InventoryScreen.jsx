@@ -1,10 +1,9 @@
-import React, { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
   FlatList,
   StyleSheet,
-  ActivityIndicator,
   TextInput,
   TouchableOpacity,
   ScrollView,
@@ -14,7 +13,6 @@ import {
   Platform,
 } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useFirestoreCollection,
   addDocument,
@@ -22,23 +20,18 @@ import {
   deleteDocument,
 } from "../hooks/useFirestore";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
+import { GridSkeleton } from "../components/ui/LayoutSkeletons";
+import { Theme, Colors } from "../theme";
 import {
   Package,
   AlertTriangle,
   Search,
-  Filter,
   Plus,
   TrendingUp,
-  TrendingDown,
-  Truck,
   IndianRupee,
-  MoreVertical,
-  Edit2,
   Trash2,
   Calendar,
-  CheckCircle2,
   History,
-  ChevronRight,
   ArrowUpRight,
   ArrowDownLeft,
   CircleDot,
@@ -47,7 +40,7 @@ import { NotificationService } from "../lib/notificationService";
 import moment from "moment";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const NAVY = "#011739";
+const NAVY = Colors.primary;
 
 const UNITS = ["All", "kg", "pcs", "ltr", "pkt", "btl", "box"];
 
@@ -95,13 +88,29 @@ export const InventoryScreen = () => {
     const daysUntilExpiry = expiry.diff(today, "days");
 
     if (daysUntilExpiry < 0) {
-      return { status: "Expired", color: "#E11D48", bg: "#FFF1F2" };
+      return {
+        status: "Expired",
+        color: Colors.error,
+        bg: "rgba(239, 68, 68, 0.1)",
+      };
     } else if (daysUntilExpiry <= 7) {
-      return { status: "Soon", color: "#F59E0B", bg: "#FEF3C7" };
+      return {
+        status: "Soon",
+        color: Colors.warning,
+        bg: "rgba(245, 158, 11, 0.1)",
+      };
     } else if (daysUntilExpiry <= 30) {
-      return { status: "Month", color: "#2563EB", bg: "#DBEAFE" };
+      return {
+        status: "Month",
+        color: Colors.info,
+        bg: "rgba(59, 130, 246, 0.1)",
+      };
     }
-    return { status: "Fresh", color: "#10B981", bg: "#F0FDF4" };
+    return {
+      status: "Fresh",
+      color: Colors.success,
+      bg: "rgba(16, 185, 129, 0.1)",
+    };
   };
 
   const filteredItems = useMemo(() => {
@@ -173,277 +182,302 @@ export const InventoryScreen = () => {
         subtitle="Stock Control & Value Analysis"
       />
 
-      {loading ? (
-        <ActivityIndicator
-          style={{ marginTop: 40 }}
-          color={NAVY}
-          size="large"
-        />
-      ) : (
-        <FlatList
-          data={filteredItems}
-          keyExtractor={(item) => item.id}
-          numColumns={2}
-          showsVerticalScrollIndicator={false}
-          columnWrapperStyle={styles.rowWrapper}
-          contentContainerStyle={styles.list}
-          ListHeaderComponent={
-            <View>
-              {/* Metrics Grid */}
-              <View style={styles.statsGrid}>
-                {/* Total Value Card - Full Width Premium */}
-                <View
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1, paddingVertical: 20 }}
+      >
+        <View style={styles.statsGrid}>
+          {/* Total Value Card - Full Width Premium */}
+          <View
+            style={[
+              styles.statCard,
+              {
+                backgroundColor: NAVY,
+                width: "100%",
+                borderColor: "rgba(255,255,255,0.1)",
+              },
+            ]}
+          >
+            <View style={styles.statTop}>
+              <View
+                style={[
+                  styles.statIconBox,
+                  { backgroundColor: "rgba(255,255,255,0.15)" },
+                ]}
+              >
+                <IndianRupee size={18} color={Colors.text.white} />
+              </View>
+              <View style={styles.growthBadge}>
+                <TrendingUp size={10} color={Colors.success} />
+                <Text
                   style={[
-                    styles.statCard,
-                    {
-                      backgroundColor: NAVY,
-                      width: "100%",
-                      borderColor: "rgba(255,255,255,0.1)",
-                    },
+                    styles.growthText,
+                    { color: Colors.success, fontSize: 10 },
                   ]}
                 >
-                  <View style={styles.statTop}>
-                    <View
-                      style={[
-                        styles.statIconBox,
-                        { backgroundColor: "rgba(255,255,255,0.15)" },
-                      ]}
-                    >
-                      <IndianRupee size={18} color="#fff" />
-                    </View>
-                    <View style={styles.growthBadge}>
-                      <TrendingUp size={10} color="#10B981" />
-                      <Text
-                        style={[
-                          styles.growthText,
-                          { color: "#10B981", fontSize: 10 },
-                        ]}
-                      >
-                        Healthy
-                      </Text>
-                    </View>
-                  </View>
-                  <Text
-                    style={[styles.statValue, { color: "#fff", fontSize: 24 }]}
-                  >
-                    ₹{metrics.totalValue.toLocaleString()}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.statLabel,
-                      { color: "rgba(255,255,255,0.6)" },
-                    ]}
-                  >
-                    TOTAL INVENTORY VALUE
-                  </Text>
-                </View>
-
-                {/* Total Items Card */}
-                <View style={[styles.statCard, { backgroundColor: "#DBEAFE" }]}>
-                  <View style={styles.statTop}>
-                    <View
-                      style={[
-                        styles.statIconBox,
-                        { backgroundColor: "#2563EB20" },
-                      ]}
-                    >
-                      <Package size={18} color="#2563EB" />
-                    </View>
-                    <Text style={styles.statSub}>Units</Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.statValue,
-                      { fontSize: 24, color: "#2563EB" },
-                    ]}
-                  >
-                    {metrics.totalItems}
-                  </Text>
-                  <Text style={styles.statLabel}>TOTAL ITEMS</Text>
-                </View>
-
-                {/* Low Stock Card */}
-                <View style={[styles.statCard, { backgroundColor: "#FEE2E2" }]}>
-                  <View style={styles.statTop}>
-                    <View
-                      style={[
-                        styles.statIconBox,
-                        { backgroundColor: "#EF444420" },
-                      ]}
-                    >
-                      <AlertTriangle size={18} color="#EF4444" />
-                    </View>
-                    <Text style={styles.statSub}>Critical</Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.statValue,
-                      { fontSize: 24, color: "#EF4444" },
-                    ]}
-                  >
-                    {metrics.lowStock}
-                  </Text>
-                  <Text style={styles.statLabel}>LOW STOCK</Text>
-                </View>
-              </View>
-
-              {/* Search & Filter */}
-              <View style={styles.searchSection}>
-                <View style={styles.searchBar}>
-                  <Search size={18} color="#94A3B8" />
-                  <TextInput
-                    style={styles.searchInput}
-                    placeholder="Search by name or supplier..."
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                  />
-                </View>
-
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.unitScroll}
-                >
-                  {UNITS.map((unit) => (
-                    <TouchableOpacity
-                      key={unit}
-                      style={[
-                        styles.unitChip,
-                        selectedUnit === unit && styles.unitChipActive,
-                      ]}
-                      onPress={() => setSelectedUnit(unit)}
-                    >
-                      <Text
-                        style={[
-                          styles.unitText,
-                          selectedUnit === unit && styles.unitTextActive,
-                        ]}
-                      >
-                        {unit}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              </View>
-
-              <View style={styles.listHeader}>
-                <Text style={styles.listTitle}>Inventory Items</Text>
-                <TouchableOpacity
-                  style={styles.addButton}
-                  onPress={() => setShowAddModal(true)}
-                >
-                  <Plus size={16} color="#fff" />
-                  <Text style={styles.addButtonText}>Add New</Text>
-                </TouchableOpacity>
+                  Healthy
+                </Text>
               </View>
             </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Package size={48} color="#CBD5E1" />
-              <Text style={styles.emptyText}>No items found</Text>
-              <Text style={styles.emptySubtext}>
-                Try adjusting your search or filters
-              </Text>
-            </View>
-          }
-          renderItem={({ item }) => {
-            const isLow = item.currentStock <= item.minimumStock;
-            const statusColor = isLow ? "#E11D48" : "#10B981";
-            const statusBg = isLow ? "#FFF1F2" : "#F0FDF4";
-            const expiry = getExpiryStatus(item.expiryDate);
+            <Text
+              style={[
+                styles.statValue,
+                { color: Colors.text.white, fontSize: 24 },
+              ]}
+            >
+              ₹{metrics.totalValue.toLocaleString()}
+            </Text>
+            <Text
+              style={[styles.statLabel, { color: "rgba(255,255,255,0.6)" }]}
+            >
+              TOTAL INVENTORY VALUE
+            </Text>
+          </View>
 
-            return (
-              <TouchableOpacity
-                style={styles.gridCard}
-                onPress={() => {
-                  setEditingItem(item);
-                  setShowAddModal(true);
-                }}
+          {/* Total Items Card */}
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              gap: 10,
+            }}
+          >
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: "rgba(59, 130, 246, 0.1)" },
+              ]}
+            >
+              <View style={styles.statTop}>
+                <View
+                  style={[
+                    styles.statIconBox,
+                    { backgroundColor: "rgba(59, 130, 246, 0.15)" },
+                  ]}
+                >
+                  <Package size={18} color={Colors.info} />
+                </View>
+                <Text style={styles.statSub}>Units</Text>
+              </View>
+              <Text
+                style={[styles.statValue, { fontSize: 24, color: Colors.info }]}
               >
-                <View style={styles.cardBadges}>
-                  <View
-                    style={[styles.statusTag, { backgroundColor: statusBg }]}
-                  >
-                    <Text
-                      style={[styles.statusTagText, { color: statusColor }]}
-                    >
-                      {isLow ? "Low" : "OK"}
-                    </Text>
-                  </View>
-                  {expiry && (
-                    <View
-                      style={[styles.statusTag, { backgroundColor: expiry.bg }]}
-                    >
-                      <Text
-                        style={[styles.statusTagText, { color: expiry.color }]}
-                      >
-                        {expiry.status}
-                      </Text>
-                    </View>
-                  )}
-                </View>
+                {metrics.totalItems}
+              </Text>
+              <Text style={styles.statLabel}>TOTAL ITEMS</Text>
+            </View>
 
-                <View style={styles.cardMain}>
-                  <Text style={styles.gridItemName} numberOfLines={2}>
-                    {item.name}
-                  </Text>
-                  <Text style={styles.gridSupplier} numberOfLines={1}>
-                    {item.supplier || "No Supplier"}
-                  </Text>
+            {/* Low Stock Card */}
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: "rgba(239, 68, 68, 0.1)" },
+              ]}
+            >
+              <View style={styles.statTop}>
+                <View
+                  style={[
+                    styles.statIconBox,
+                    { backgroundColor: "rgba(239, 68, 68, 0.15)" },
+                  ]}
+                >
+                  <AlertTriangle size={18} color={Colors.error} />
                 </View>
+                <Text style={styles.statSub}>Critical</Text>
+              </View>
+              <Text
+                style={[
+                  styles.statValue,
+                  { fontSize: 24, color: Colors.error },
+                ]}
+              >
+                {metrics.lowStock}
+              </Text>
+              <Text style={styles.statLabel}>LOW STOCK</Text>
+            </View>
+          </View>
+        </View>
 
-                <View style={styles.cardStats}>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statLabel}>STOCK</Text>
-                    <Text
-                      style={[styles.statValue, isLow && { color: "#E11D48" }]}
-                    >
-                      {item.currentStock} {item.unit}
-                    </Text>
-                  </View>
-                  <View style={styles.statBox}>
-                    <Text style={styles.statLabel}>COST</Text>
-                    <Text style={styles.statValue}>₹{item.unitCost || 0}</Text>
-                  </View>
-                </View>
+        {/* Search & Filter */}
+        <View style={styles.searchSection}>
+          <View style={styles.searchBar}>
+            <Search size={18} color={Colors.text.muted} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name or supplier..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
 
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.unitScroll}
+          >
+            {UNITS.map((unit) => (
+              <TouchableOpacity
+                key={unit}
+                style={[
+                  styles.unitChip,
+                  selectedUnit === unit && styles.unitChipActive,
+                ]}
+                onPress={() => setSelectedUnit(unit)}
+              >
+                <Text
+                  style={[
+                    styles.unitText,
+                    selectedUnit === unit && styles.unitTextActive,
+                  ]}
+                >
+                  {unit}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
+        <View style={styles.listHeader}>
+          <Text style={styles.listTitle}>Inventory Items</Text>
+          <TouchableOpacity
+            style={styles.addButton}
+            onPress={() => setShowAddModal(true)}
+          >
+            <Plus size={16} color={Colors.text.white} />
+            <Text style={styles.addButtonText}>Add New</Text>
+          </TouchableOpacity>
+        </View>
+        {loading ? (
+          <GridSkeleton count={6} />
+        ) : (
+          <FlatList
+            data={filteredItems}
+            keyExtractor={(item) => item.id}
+            numColumns={2}
+            scrollEnabled={false}
+            showsVerticalScrollIndicator={false}
+            columnWrapperStyle={styles.rowWrapper}
+            contentContainerStyle={styles.list}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Package size={48} color="#CBD5E1" />
+                <Text style={styles.emptyText}>No items found</Text>
+                <Text style={styles.emptySubtext}>
+                  Try adjusting your search or filters
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => {
+              const isLow = item.currentStock <= item.minimumStock;
+              const statusColor = isLow ? Colors.error : Colors.success;
+              const statusBg = isLow
+                ? "rgba(239, 68, 68, 0.1)"
+                : "rgba(16, 185, 129, 0.1)";
+              const expiry = getExpiryStatus(item.expiryDate);
+
+              return (
                 <TouchableOpacity
-                  style={styles.gridAction}
+                  style={styles.gridCard}
                   onPress={() => {
-                    setStockItem(item);
-                    setShowStockModal(true);
+                    setEditingItem(item);
+                    setShowAddModal(true);
                   }}
                 >
-                  <History size={16} color="#fff" />
-                  <Text style={styles.gridActionText}>Update</Text>
+                  <View style={styles.cardBadges}>
+                    <View
+                      style={[styles.statusTag, { backgroundColor: statusBg }]}
+                    >
+                      <Text
+                        style={[styles.statusTagText, { color: statusColor }]}
+                      >
+                        {isLow ? "Low" : "OK"}
+                      </Text>
+                    </View>
+                    {expiry && (
+                      <View
+                        style={[
+                          styles.statusTag,
+                          { backgroundColor: expiry.bg },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.statusTagText,
+                            { color: expiry.color },
+                          ]}
+                        >
+                          {expiry.status}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+
+                  <View style={styles.cardMain}>
+                    <Text style={styles.gridItemName} numberOfLines={2}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.gridSupplier} numberOfLines={1}>
+                      {item.supplier || "No Supplier"}
+                    </Text>
+                  </View>
+
+                  <View style={styles.cardStats}>
+                    <View style={styles.statBox}>
+                      <Text style={styles.statLabel}>STOCK</Text>
+                      <Text
+                        style={[
+                          styles.statValue,
+                          isLow && { color: Colors.error },
+                        ]}
+                      >
+                        {item.currentStock} {item.unit}
+                      </Text>
+                    </View>
+                    <View style={styles.statBox}>
+                      <Text style={styles.statLabel}>COST</Text>
+                      <Text style={styles.statValue}>
+                        ₹{item.unitCost || 0}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <TouchableOpacity
+                    style={styles.gridAction}
+                    onPress={() => {
+                      setStockItem(item);
+                      setShowStockModal(true);
+                    }}
+                  >
+                    <History size={16} color={Colors.text.white} />
+                    <Text style={styles.gridActionText}>Update</Text>
+                  </TouchableOpacity>
                 </TouchableOpacity>
-              </TouchableOpacity>
-            );
+              );
+            }}
+          />
+        )}
+
+        <InventoryAddModal
+          visible={showAddModal}
+          onClose={() => {
+            setShowAddModal(false);
+            setEditingItem(null);
           }}
+          onSave={handleSaveItem}
+          onDelete={handleDeleteItem}
+          item={editingItem}
         />
-      )}
 
-      <InventoryAddModal
-        visible={showAddModal}
-        onClose={() => {
-          setShowAddModal(false);
-          setEditingItem(null);
-        }}
-        onSave={handleSaveItem}
-        onDelete={handleDeleteItem}
-        item={editingItem}
-      />
-
-      <InventoryStockModal
-        visible={showStockModal}
-        onClose={() => {
-          setShowStockModal(false);
-          setStockItem(null);
-        }}
-        onUpdate={handleStockUpdate}
-        item={stockItem}
-      />
+        <InventoryStockModal
+          visible={showStockModal}
+          onClose={() => {
+            setShowStockModal(false);
+            setStockItem(null);
+          }}
+          onUpdate={handleStockUpdate}
+          item={stockItem}
+        />
+      </ScrollView>
     </View>
   );
 };
@@ -601,7 +635,11 @@ const InventoryAddModal = ({ visible, onClose, onSave, onDelete, item }) => {
                   >
                     <CircleDot
                       size={14}
-                      color={formData.unit === u ? "#fff" : "#64748B"}
+                      color={
+                        formData.unit === u
+                          ? Colors.text.white
+                          : Colors.text.secondary
+                      }
                     />
                     <Text
                       style={[
@@ -657,7 +695,7 @@ const InventoryAddModal = ({ visible, onClose, onSave, onDelete, item }) => {
                   style={styles.calendarBtn}
                   onPress={() => setShowDatePicker(true)}
                 >
-                  <Calendar size={20} color="#fff" />
+                  <Calendar size={20} color={Colors.text.white} />
                 </TouchableOpacity>
               </View>
 
@@ -714,7 +752,7 @@ const InventoryAddModal = ({ visible, onClose, onSave, onDelete, item }) => {
                 style={styles.deleteBtn}
                 onPress={() => onDelete(item)}
               >
-                <Trash2 size={20} color="#E11D48" />
+                <Trash2 size={20} color={Colors.error} />
               </TouchableOpacity>
             )}
             <TouchableOpacity
@@ -786,20 +824,20 @@ const InventoryStockModal = ({ visible, onClose, onUpdate, item }) => {
                 style={[
                   styles.typeBtn,
                   type === "IN" && {
-                    backgroundColor: "#10B981",
-                    borderColor: "#10B981",
+                    backgroundColor: Colors.success,
+                    borderColor: Colors.success,
                   },
                 ]}
                 onPress={() => setType("IN")}
               >
                 <ArrowDownLeft
                   size={16}
-                  color={type === "IN" ? "#fff" : "#10B981"}
+                  color={type === "IN" ? Colors.text.white : Colors.success}
                 />
                 <Text
                   style={[
                     styles.typeBtnText,
-                    type === "IN" && { color: "#fff" },
+                    type === "IN" && { color: Colors.text.white },
                   ]}
                 >
                   Stock IN
@@ -809,20 +847,20 @@ const InventoryStockModal = ({ visible, onClose, onUpdate, item }) => {
                 style={[
                   styles.typeBtn,
                   type === "OUT" && {
-                    backgroundColor: "#E11D48",
-                    borderColor: "#E11D48",
+                    backgroundColor: Colors.error,
+                    borderColor: Colors.error,
                   },
                 ]}
                 onPress={() => setType("OUT")}
               >
                 <ArrowUpRight
                   size={16}
-                  color={type === "OUT" ? "#fff" : "#E11D48"}
+                  color={type === "OUT" ? Colors.text.white : Colors.error}
                 />
                 <Text
                   style={[
                     styles.typeBtnText,
-                    type === "OUT" && { color: "#fff" },
+                    type === "OUT" && { color: Colors.text.white },
                   ]}
                 >
                   Stock OUT
@@ -863,26 +901,22 @@ const InventoryStockModal = ({ visible, onClose, onUpdate, item }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
-  list: { padding: 20, paddingBottom: 40 },
+  safeArea: { flex: 1, backgroundColor: Colors.background },
+  list: { paddingHorizontal: 20, paddingBottom: 40 },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 12,
     marginBottom: 24,
+    paddingHorizontal: 20,
   },
   statCard: {
-    width: "48%",
-    borderRadius: 12,
+    width: "48.5%",
+    borderRadius: Theme.borderRadius.lg,
     padding: 16,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
   },
   statTop: {
     flexDirection: "row",
@@ -898,18 +932,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   statSub: {
-    fontSize: 8,
-    fontWeight: "800",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.secondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  statValue: { fontSize: 24, fontWeight: "800" },
+  statValue: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
   statLabel: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "600",
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   growthBadge: {
     flexDirection: "row",
@@ -925,64 +962,78 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    borderRadius: 14,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.lg,
     paddingHorizontal: 16,
     height: 48,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     marginBottom: 12,
+    marginHorizontal: 20,
   },
   searchInput: {
     flex: 1,
     marginLeft: 10,
-    fontSize: 14,
-    fontWeight: "600",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.primary,
   },
-  unitScroll: { gap: 8 },
+  unitScroll: { gap: 8, paddingHorizontal: 20 },
   unitChip: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
-  unitChipActive: { backgroundColor: NAVY, borderColor: NAVY },
-  unitText: { fontSize: 12, fontWeight: "700", color: "#64748B" },
-  unitTextActive: { color: "#fff" },
+  unitChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  unitText: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  unitTextActive: { color: Colors.text.white },
 
   listHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 16,
+    paddingHorizontal: 20,
   },
-  listTitle: { fontSize: 16, fontWeight: "800", color: NAVY },
+  listTitle: {
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
   addButton: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: Theme.borderRadius.md,
   },
-  addButtonText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  addButtonText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+  },
 
   rowWrapper: { justifyContent: "space-between", marginBottom: 12 },
   gridCard: {
     width: (SCREEN_WIDTH - 52) / 2,
-    backgroundColor: "#fff",
-    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xl,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
+    ...Theme.shadows.sm,
   },
   statusTag: {
     alignSelf: "flex-start",
@@ -991,18 +1042,22 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     marginBottom: 10,
   },
-  statusTagText: { fontSize: 9, fontWeight: "900", textTransform: "uppercase" },
+  statusTagText: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.black,
+    textTransform: "uppercase",
+  },
   cardMain: { marginBottom: 12, flex: 1 },
   gridItemName: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
     lineHeight: 18,
   },
   gridSupplier: {
-    fontSize: 10,
-    color: "#94A3B8",
-    fontWeight: "500",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.medium,
     marginTop: 4,
   },
   cardStats: {
@@ -1010,36 +1065,44 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
     marginBottom: 12,
   },
   statBox: { flex: 1 },
   statLabel: {
-    fontSize: 8,
-    fontWeight: "800",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.muted,
     marginBottom: 2,
   },
-  statValue: { fontSize: 12, fontWeight: "800", color: NAVY },
+  statValue: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
   gridAction: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     paddingVertical: 8,
-    borderRadius: 10,
+    borderRadius: Theme.borderRadius.md,
   },
-  gridActionText: { color: "#fff", fontSize: 11, fontWeight: "700" },
+  gridActionText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+  },
 
   cardBadges: { flexDirection: "row", gap: 6, marginBottom: 10 },
   dateInputWrapper: { flexDirection: "row", alignItems: "center" },
   calendarBtn: {
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     width: 48,
     height: 48,
-    borderTopRightRadius: 12,
-    borderBottomRightRadius: 12,
+    borderTopRightRadius: Theme.borderRadius.md,
+    borderBottomRightRadius: Theme.borderRadius.md,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1047,13 +1110,17 @@ const styles = StyleSheet.create({
   quickChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surfaceAlt,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
-  quickChipText: { fontSize: 11, fontWeight: "700", color: "#64748B" },
+  quickChipText: {
+    fontSize: 11,
+    fontWeight: "700",
+    color: Colors.text.secondary,
+  },
 
   miniCatPicker: {
     flexDirection: "row",
@@ -1065,19 +1132,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     gap: 6,
   },
-  miniChipActive: { backgroundColor: NAVY, borderColor: NAVY },
-  miniChipText: { fontSize: 13, fontWeight: "700", color: "#64748B" },
-  miniChipTextActive: { color: "#fff" },
+  miniChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  miniChipText: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  miniChipTextActive: { color: Colors.text.white },
 
   empty: { alignItems: "center", paddingTop: 60 },
-  emptyText: { fontSize: 16, fontWeight: "800", color: NAVY, marginTop: 16 },
-  emptySubtext: { fontSize: 13, color: "#94A3B8", marginTop: 4 },
+  emptyText: {
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+    marginTop: 16,
+  },
+  emptySubtext: {
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.muted,
+    marginTop: 4,
+  },
 
   // Modal Styles
   modalOverlay: {
@@ -1086,9 +1169,9 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalContent: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     height: "80%",
   },
   modalHeader: {
@@ -1097,72 +1180,92 @@ const styles = StyleSheet.create({
     alignItems: "center",
     margin: 20,
   },
-  modalTitle: { fontSize: 20, fontWeight: "900", color: NAVY },
-  closeText: { fontSize: 14, fontWeight: "700", color: "#64748B" },
+  modalTitle: {
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
+  closeText: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
   modalForm: { flex: 1, padding: 20 },
   inputGroup: { marginBottom: 20 },
   inputLabel: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.muted,
     marginBottom: 8,
     letterSpacing: 0.5,
   },
   modalInput: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.lg,
     padding: 14,
-    fontSize: 15,
-    fontWeight: "600",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.primary,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
   modalSelector: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     borderRadius: 12,
     padding: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
   smallChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 8,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surface,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
-  smallChipActive: { backgroundColor: NAVY, borderColor: NAVY },
-  smallChipText: { fontSize: 11, fontWeight: "700", color: "#64748B" },
-  smallChipTextActive: { color: "#fff" },
+  smallChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  smallChipText: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  smallChipTextActive: { color: Colors.text.white },
   row: { flexDirection: "row", alignItems: "center" },
   modalFooter: {
     flexDirection: "row",
     gap: 12,
-    paddingTop: 16,
+    padding: 16,
+    paddingBottom: 30,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
   },
   saveBtn: {
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     paddingVertical: 16,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     alignItems: "center",
   },
-  saveBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  saveBtnText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
   deleteBtn: {
     width: 56,
     height: 56,
     borderRadius: 14,
-    backgroundColor: "#FFF1F2",
+    backgroundColor: `${Colors.error}14`,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#FFE4E6",
+    borderColor: `${Colors.error}26`,
   },
-  subtleText: { fontSize: 13, color: "#64748B", marginBottom: 20 },
+  subtleText: { fontSize: 13, color: Colors.text.secondary, marginBottom: 20 },
   typeSelector: {
     flexDirection: "row",
     gap: 12,
@@ -1177,8 +1280,12 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    backgroundColor: "#fff",
+    borderColor: Colors.border,
+    backgroundColor: Colors.background,
   },
-  typeBtnText: { fontSize: 14, fontWeight: "700", color: "#64748B" },
+  typeBtnText: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: Colors.text.secondary,
+  },
 });

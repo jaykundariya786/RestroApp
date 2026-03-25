@@ -1,8 +1,7 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   ActivityIndicator,
   TouchableOpacity,
@@ -12,7 +11,6 @@ import {
   Switch,
   Alert,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useFirestoreCollection,
   addDocument,
@@ -20,32 +18,24 @@ import {
   deleteDocument,
 } from "../hooks/useFirestore";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
+import { ListSkeleton } from "../components/ui/LayoutSkeletons";
+import { Theme, Colors } from "../theme";
 import {
   Users,
   UserPlus,
   Search,
-  Edit3,
   Trash2,
-  Filter,
   X,
   Shield,
-  UserCheck,
-  UserX,
-  Phone,
-  Mail,
-  Clock,
-  ChevronRight,
-  TrendingUp,
 } from "lucide-react-native";
-import { auth, db } from "../lib/firebase";
+import { auth } from "../lib/firebase";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, updateDoc, deleteDoc } from "firebase/firestore";
 
 const ROLE_COLORS = {
-  admin: { bg: "#FEE2E2", text: "#991B1B", icon: Shield },
-  cashier: { bg: "#DBEAFE", text: "#1E40AF", icon: Users },
-  waiter: { bg: "#D1FAE5", text: "#065F46", icon: Users },
-  kitchen: { bg: "#FFEDD5", text: "#9A3412", icon: Users },
+  admin: { bg: `${Colors.error}1A`, text: Colors.error, icon: Shield },
+  cashier: { bg: `${Colors.info}1A`, text: Colors.info, icon: Users },
+  waiter: { bg: `${Colors.success}1A`, text: Colors.success, icon: Users },
+  kitchen: { bg: `${Colors.warning}1A`, text: Colors.warning, icon: Users },
 };
 
 export const StaffScreen = ({ navigation }) => {
@@ -204,7 +194,7 @@ export const StaffScreen = ({ navigation }) => {
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View style={styles.filterContainer}>
           <View style={styles.searchBar}>
-            <Search size={18} color="#64748B" />
+            <Search size={18} color={Colors.text.secondary} />
             <TextInput
               placeholder="Search by name or email..."
               style={styles.searchInput}
@@ -213,7 +203,7 @@ export const StaffScreen = ({ navigation }) => {
             />
             {searchQuery !== "" && (
               <TouchableOpacity onPress={() => setSearchQuery("")}>
-                <X size={16} color="#64748B" />
+                <X size={16} color={Colors.text.secondary} />
               </TouchableOpacity>
             )}
           </View>
@@ -245,16 +235,12 @@ export const StaffScreen = ({ navigation }) => {
         </View>
 
         {loading ? (
-          <ActivityIndicator
-            style={{ marginTop: 40 }}
-            color="#011739"
-            size="large"
-          />
+          <ListSkeleton count={6} />
         ) : (
           <View style={styles.list}>
             {filteredStaff.length === 0 ? (
               <View style={styles.empty}>
-                <Users size={48} color="#CBD5E1" />
+                <Users size={48} color={Colors.text.muted} />
                 <Text style={styles.emptyText}>No matches found</Text>
               </View>
             ) : (
@@ -276,7 +262,11 @@ export const StaffScreen = ({ navigation }) => {
                       <View
                         style={[
                           styles.avatarStatus,
-                          { backgroundColor: isOnline ? "#22C55E" : "#CBD5E1" },
+                          {
+                            backgroundColor: isOnline
+                              ? Colors.success
+                              : Colors.text.muted,
+                          },
                         ]}
                       />
                     </View>
@@ -310,12 +300,15 @@ export const StaffScreen = ({ navigation }) => {
                         onValueChange={() =>
                           handleToggleStatus(item.id, isActive)
                         }
-                        trackColor={{ true: "#10B981", false: "#CBD5E1" }}
+                        trackColor={{
+                          true: Colors.success,
+                          false: Colors.text.muted,
+                        }}
                       />
                       <TouchableOpacity
                         onPress={() => handleDelete(item.id, item.name)}
                       >
-                        <Trash2 size={18} color="#EF4444" />
+                        <Trash2 size={18} color={Colors.error} />
                       </TouchableOpacity>
                     </View>
                   </TouchableOpacity>
@@ -327,7 +320,7 @@ export const StaffScreen = ({ navigation }) => {
       </ScrollView>
 
       <TouchableOpacity style={styles.fab} onPress={() => handleOpenModal()}>
-        <UserPlus size={24} color="#fff" />
+        <UserPlus size={24} color={Colors.text.white} />
       </TouchableOpacity>
 
       <Modal visible={isModalOpen} animationType="slide" transparent>
@@ -338,7 +331,7 @@ export const StaffScreen = ({ navigation }) => {
                 {selectedStaff ? "Edit Staff Member" : "Add New Staff"}
               </Text>
               <TouchableOpacity onPress={() => setIsModalOpen(false)}>
-                <X size={24} color="#011739" />
+                <X size={24} color={Colors.primary} />
               </TouchableOpacity>
             </View>
 
@@ -449,7 +442,7 @@ export const StaffScreen = ({ navigation }) => {
                 disabled={isSaving}
               >
                 {isSaving ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={Colors.text.white} />
                 ) : (
                   <Text style={modalStyles.saveBtnText}>
                     {selectedStaff ? "Update Member" : "Create Account"}
@@ -466,55 +459,63 @@ export const StaffScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
+  safeArea: { flex: 1, backgroundColor: Colors.background },
 
-  filterContainer: { backgroundColor: "#F8FAFC", paddingBottom: 12 },
+  filterContainer: { backgroundColor: Colors.background, paddingBottom: 12 },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
     margin: 16,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     height: 50,
-    borderRadius: 15,
+    borderRadius: Theme.borderRadius.lg,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     gap: 12,
   },
-  searchInput: { flex: 1, fontSize: 14, color: "#1E293B", fontWeight: "500" },
+  searchInput: {
+    flex: 1,
+    fontSize: Theme.typography.fontSizes.base,
+    color: Colors.text.primary,
+    fontWeight: Theme.typography.fontWeights.medium,
+  },
   roleFilters: { gap: 10, paddingBottom: 4, paddingHorizontal: 16 },
   roleTab: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.lg,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
-  roleTabActive: { backgroundColor: "#011739", borderColor: "#011739" },
-  roleTabText: { fontSize: 13, fontWeight: "700", color: "#64748B" },
-  roleTabTextActive: { color: "#fff" },
+  roleTabActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  roleTabText: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  roleTabTextActive: { color: Colors.text.white },
   list: { gap: 12, paddingHorizontal: 16 },
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xl,
     padding: 16,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 2,
+    ...Theme.shadows.sm,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
   avatar: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: "#011739",
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
@@ -527,20 +528,40 @@ const styles = StyleSheet.create({
     height: 14,
     borderRadius: 7,
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: Colors.surface,
   },
-  avatarText: { fontSize: 20, fontWeight: "800", color: "#fff" },
+  avatarText: {
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.white,
+  },
   info: { flex: 1 },
-  name: { fontSize: 15, fontWeight: "800", color: "#1E293B" },
-  email: { fontSize: 12, color: "#64748B", marginTop: 2 },
-  roleBadge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
-  roleText: { fontSize: 10, fontWeight: "800", textTransform: "uppercase" },
+  name: {
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
+  email: {
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    marginTop: 2,
+  },
+  roleBadge: {
+    borderRadius: Theme.borderRadius.xs,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  roleText: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    textTransform: "uppercase",
+  },
   right: { alignItems: "flex-end", gap: 12 },
   empty: { alignItems: "center", paddingTop: 60 },
   emptyText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.muted,
     marginTop: 16,
   },
   fab: {
@@ -550,14 +571,10 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#011739",
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#011739",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 15,
-    elevation: 10,
+    ...Theme.shadows.lg,
   },
 });
 
@@ -568,9 +585,9 @@ const modalStyles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheet: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     height: "90%",
     paddingBottom: 20,
   },
@@ -580,52 +597,63 @@ const modalStyles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
-  title: { fontSize: 20, fontWeight: "800", color: "#011739" },
+  title: {
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
   form: { padding: 24 },
   label: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
     marginBottom: 8,
     marginTop: 16,
   },
   input: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.lg,
     padding: 16,
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#1E293B",
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.text.primary,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
   roleGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 4 },
   roleBtn: {
     flex: 1,
     minWidth: "45%",
-    backgroundColor: "#F8FAFC",
-    borderRadius: 12,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.lg,
     padding: 12,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
-  roleBtnActive: { backgroundColor: "#011739", borderColor: "#011739" },
-  roleBtnText: { fontSize: 12, fontWeight: "800", color: "#64748B" },
-  roleBtnTextActive: { color: "#fff" },
+  roleBtnActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  roleBtnText: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  roleBtnTextActive: { color: Colors.text.white },
   saveBtn: {
-    backgroundColor: "#011739",
-    borderRadius: 15,
+    backgroundColor: Colors.primary,
+    borderRadius: Theme.borderRadius.xl,
     padding: 18,
     alignItems: "center",
     marginTop: 32,
-    shadowColor: "#011739",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 5,
+    ...Theme.shadows.md,
   },
-  saveBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  saveBtnText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
 });

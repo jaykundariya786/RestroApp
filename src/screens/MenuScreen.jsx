@@ -15,7 +15,6 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import {
   useRoute,
   useNavigation,
@@ -36,28 +35,23 @@ import {
   Minus,
   Edit3,
   Trash2,
-  Package,
-  ChefHat,
-  Coffee,
   X,
-  LayoutDashboard,
   CircleDot,
   Check,
-  Filter,
 } from "lucide-react-native";
-import { NotificationService } from "../lib/notificationService";
+import NotificationService from "../lib/notificationService";
+import { GridSkeleton } from "../components/ui/LayoutSkeletons";
 import { useAuth } from "../hooks/useAuth";
 import { where, orderBy } from "firebase/firestore";
 
-const NAVY = "#011739";
-const PRIMARY = "#5271A3";
-const BG_COLOR = "#F8FAFC";
+import { Theme, Colors } from "../theme";
+
+const NAVY = Colors.primary;
 
 export const MenuScreen = () => {
   const route = useRoute();
   const navigation = useNavigation();
   const { user } = useAuth();
-  const { width } = useWindowDimensions();
   const tableContext = route.params?.tableContext;
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,15 +98,6 @@ export const MenuScreen = () => {
     return ["All", ...cats];
   }, [firestoreCategories]);
 
-  const stats = useMemo(() => {
-    return {
-      total: menuItems.length,
-      available: menuItems.filter((i) => i.available).length,
-      outOfStock: menuItems.filter((i) => !i.available).length,
-      categoriesCount: categories.length - 1,
-    };
-  }, [menuItems, categories]);
-
   const filteredItems = menuItems.filter(
     (item) =>
       (activeCategory === "All" || item.category === activeCategory) &&
@@ -152,16 +137,6 @@ export const MenuScreen = () => {
       }
     }
   }, [allOrders, tableContext?.existingOrderId, isCartLoaded]);
-
-  const toggleAvailability = async (item) => {
-    try {
-      await updateDocument("menuItems", item.id, {
-        available: !item.available,
-      });
-    } catch (e) {
-      Alert.alert("Error", "Failed to update availability");
-    }
-  };
 
   const addToCart = (item) => {
     setCart((prev) => {
@@ -234,9 +209,10 @@ export const MenuScreen = () => {
           subtotal: cart.reduce((sum, i) => sum + i.price * i.quantity, 0),
           total: cart.reduce((sum, i) => sum + i.price * i.quantity, 0),
           staffId: user?.uid || "unknown",
-          orderNumber: isTakeaway && tkaNum
-            ? `TKA-${tkaNum}`
-            : `ORD-${Date.now().toString().slice(-6)}`,
+          orderNumber:
+            isTakeaway && tkaNum
+              ? `TKA-${tkaNum}`
+              : `ORD-${Date.now().toString().slice(-6)}`,
           customerName: tableContext?.customerName || "",
           customerPhone: tableContext?.customerPhone || "",
           takeawayNumber: tkaNum || null,
@@ -360,7 +336,7 @@ export const MenuScreen = () => {
               {item.name}
             </Text>
             <View style={styles.priceTag}>
-              <IndianRupee size={12} color="#16A34A" strokeWidth={3} />
+              <IndianRupee size={12} color={Colors.success} strokeWidth={3} />
               <Text style={styles.priceText}>{item.price?.toFixed(2)}</Text>
             </View>
           </View>
@@ -380,7 +356,9 @@ export const MenuScreen = () => {
                   style={[
                     styles.statusToggle,
                     {
-                      backgroundColor: !item.available ? "#DC2626" : "#16A34A",
+                      backgroundColor: !item.available
+                        ? Colors.error
+                        : Colors.success,
                     },
                   ]}
                 />
@@ -391,10 +369,13 @@ export const MenuScreen = () => {
                   <Edit3 size={14} color={NAVY} />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.iconBtn, { backgroundColor: "#FEE2E2" }]}
+                  style={[
+                    styles.iconBtn,
+                    { backgroundColor: Colors.error + "26" },
+                  ]}
                   onPress={() => handleDeleteItem(item)}
                 >
-                  <Trash2 size={14} color="#DC2626" />
+                  <Trash2 size={14} color={Colors.error} />
                 </TouchableOpacity>
               </View>
             ) : (
@@ -421,7 +402,7 @@ export const MenuScreen = () => {
                       style={styles.addToCartBtn}
                       onPress={() => addToCart(item)}
                     >
-                      <Plus size={14} color="#fff" />
+                      <Plus size={14} color={Colors.text.white} />
                       <Text style={styles.addToCartText}>Add</Text>
                     </TouchableOpacity>
                   )
@@ -439,112 +420,117 @@ export const MenuScreen = () => {
   return (
     <View style={styles.container}>
       <ScreenHeader variant="home" />
+      {loading ? (
+        <GridSkeleton count={6} />
+      ) : (
+        <>
+          {/* Header with Search and Categories */}
+          <View style={styles.headerContainer}>
+            <View style={styles.searchRow}>
+              <View style={styles.searchBar}>
+                <Search size={18} color={Colors.text.muted} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search menu favorites..."
+                  placeholderTextColor={Colors.text.muted}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                />
+              </View>
+              {!tableContext && (
+                <TouchableOpacity
+                  style={styles.mainAddBtn}
+                  onPress={openAddModal}
+                >
+                  <Plus size={22} color={Colors.text.white} />
+                </TouchableOpacity>
+              )}
+            </View>
 
-      {/* Header with Search and Categories */}
-      <View style={styles.headerContainer}>
-        <View style={styles.searchRow}>
-          <View style={styles.searchBar}>
-            <Search size={18} color="#94A3B8" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search menu favorites..."
-              placeholderTextColor="#94A3B8"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
-          {!tableContext && (
-            <TouchableOpacity style={styles.mainAddBtn} onPress={openAddModal}>
-              <Plus size={22} color="#fff" />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryScroll}
-        >
-          {categories.map((cat) => (
-            <TouchableOpacity
-              key={cat}
-              style={[
-                styles.categoryCard,
-                activeCategory === cat && styles.categoryCardActive,
-              ]}
-              onPress={() => setActiveCategory(cat)}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryScroll}
             >
-              <Text
-                style={[
-                  styles.categoryText,
-                  activeCategory === cat && styles.categoryTextActive,
-                ]}
-              >
-                {cat}
-              </Text>
-              {activeCategory === cat && <View style={styles.activeDot} />}
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* Modern Sticky Cart Indicator */}
-      {tableContext && cart.length > 0 && (
-        <View style={styles.stickyCartBar}>
-          <View style={styles.stickyCartInfo}>
-            <View style={styles.cartIndicator}>
-              <Text style={styles.cartIndicatorText}>
-                {cart.reduce((s, i) => s + i.quantity, 0)}
-              </Text>
-            </View>
-            <View>
-              <Text style={styles.stickyCartLabel}>Current Order</Text>
-              <Text style={styles.stickyCartTotal}>
-                ₹{cart.reduce((s, i) => s + i.price * i.quantity, 0).toFixed(2)}
-              </Text>
-            </View>
+              {categories.map((cat) => (
+                <TouchableOpacity
+                  key={cat}
+                  style={[
+                    styles.categoryCard,
+                    activeCategory === cat && styles.categoryCardActive,
+                  ]}
+                  onPress={() => setActiveCategory(cat)}
+                >
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      activeCategory === cat && styles.categoryTextActive,
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                  {activeCategory === cat && <View style={styles.activeDot} />}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
-          <TouchableOpacity
-            style={styles.stickyPlaceOrderBtn}
-            disabled={isOrdering}
-            onPress={handlePlaceOrder}
-          >
-            {isOrdering ? (
-              <ActivityIndicator color="#fff" size="small" />
-            ) : (
-              <>
-                <Text style={styles.stickyPlaceOrderText}>Place Order</Text>
-                <Check size={18} color="#fff" strokeWidth={3} />
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
-      )}
 
-      <FlatList
-        data={filteredItems}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.mainListContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          <View style={styles.emptyState}>
-            {loading ? (
-              <ActivityIndicator color={NAVY} size="large" />
-            ) : (
-              <>
+          {/* Modern Sticky Cart Indicator */}
+          {tableContext && cart.length > 0 && (
+            <View style={styles.stickyCartBar}>
+              <View style={styles.stickyCartInfo}>
+                <View style={styles.cartIndicator}>
+                  <Text style={styles.cartIndicatorText}>
+                    {cart.reduce((s, i) => s + i.quantity, 0)}
+                  </Text>
+                </View>
+                <View>
+                  <Text style={styles.stickyCartLabel}>Current Order</Text>
+                  <Text style={styles.stickyCartTotal}>
+                    ₹
+                    {cart
+                      .reduce((s, i) => s + i.price * i.quantity, 0)
+                      .toFixed(2)}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                style={styles.stickyPlaceOrderBtn}
+                disabled={isOrdering}
+                onPress={handlePlaceOrder}
+              >
+                {isOrdering ? (
+                  <ActivityIndicator color={Colors.text.white} size="small" />
+                ) : (
+                  <>
+                    <Text style={styles.stickyPlaceOrderText}>Place Order</Text>
+                    <Check size={18} color={Colors.text.white} strokeWidth={3} />
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          )}
+
+          <FlatList
+            data={filteredItems}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.mainListContent}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
                 <View style={styles.emptyIconWrap}>
-                  <UtensilsCrossed size={48} color="#CBD5E1" />
+                  <UtensilsCrossed size={48} color={Colors.text.muted} />
                 </View>
                 <Text style={styles.emptyTitle}>No Delicacies Found</Text>
                 <Text style={styles.emptySub}>
                   Try broadening your search or change category
                 </Text>
-              </>
-            )}
-          </View>
-        }
-        renderItem={renderItem}
-      />
+              </View>
+            }
+            renderItem={renderItem}
+          />
+        </>
+      )}
 
       {/* Cart Bar Moved to Top */}
 
@@ -567,7 +553,7 @@ export const MenuScreen = () => {
             </View>
 
             <ScrollView
-              style={styles.formBody}
+              contentContainerStyle={styles.formBody}
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.formRow}>
@@ -609,7 +595,11 @@ export const MenuScreen = () => {
                       >
                         <CircleDot
                           size={14}
-                          color={formData.category === cat ? "#fff" : "#64748B"}
+                          color={
+                            formData.category === cat
+                              ? Colors.text.white
+                              : Colors.text.secondary
+                          }
                         />
                         <Text
                           style={[
@@ -680,7 +670,7 @@ export const MenuScreen = () => {
                 disabled={isSaving}
               >
                 {isSaving ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={Colors.text.white} size="small" />
                 ) : (
                   <Text style={styles.primaryBtnText}>Confirm Changes</Text>
                 )}
@@ -693,28 +683,14 @@ export const MenuScreen = () => {
   );
 };
 
-const SummaryCard = ({ label, val, icon, color }) => (
-  <View style={[styles.sumCard, { backgroundColor: color }]}>
-    <View style={styles.sumIconWrap}>{icon}</View>
-    <View>
-      <Text style={styles.sumValText}>{val}</Text>
-      <Text style={styles.sumLblText}>{label}</Text>
-    </View>
-  </View>
-);
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: BG_COLOR },
+  container: { flex: 1, backgroundColor: Colors.background },
   headerContainer: {
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 10,
-    elevation: 2,
+    borderBottomColor: Colors.divider,
+    ...Theme.shadows.sm,
   },
   searchRow: {
     flexDirection: "row",
@@ -727,55 +703,56 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
-    borderRadius: 16,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: Theme.borderRadius.lg,
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: 10,
   },
-  searchInput: { flex: 1, fontSize: 14, color: NAVY, fontWeight: "500" },
+  searchInput: {
+    flex: 1,
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.primary,
+    fontWeight: Theme.typography.fontWeights.medium,
+  },
   mainAddBtn: {
     width: 44,
     height: 44,
-    borderRadius: 16,
-    backgroundColor: NAVY,
+    borderRadius: Theme.borderRadius.lg,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Theme.shadows.md,
   },
   categoryScroll: { paddingHorizontal: 16, paddingTop: 16, gap: 10 },
   categoryCard: {
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.lg,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     alignItems: "center",
     position: "relative",
   },
   categoryCardActive: {
-    backgroundColor: NAVY,
-    borderColor: NAVY,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+    ...Theme.shadows.sm,
   },
-  categoryText: { fontSize: 14, fontWeight: "700", color: "#64748B" },
-  categoryTextActive: { color: "#fff" },
+  categoryText: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  categoryTextActive: { color: Colors.text.white },
   activeDot: {
     position: "absolute",
     bottom: 4,
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.text.white,
   },
 
   mainListContent: { padding: 16, paddingBottom: 120 },
@@ -797,7 +774,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sumValText: { fontSize: 22, fontWeight: "800", color: "#fff" },
+  sumValText: { fontSize: 22, fontWeight: "800", color: Colors.text.white },
   sumLblText: {
     fontSize: 11,
     color: "rgba(255,255,255,0.85)",
@@ -806,25 +783,21 @@ const styles = StyleSheet.create({
 
   listItem: {
     flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xxl,
     marginBottom: 16,
     padding: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
+    ...Theme.shadows.sm,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
   itemDisabled: { opacity: 0.65 },
   listImageWrap: {
     width: 100,
     height: 100,
-    borderRadius: 18,
+    borderRadius: Theme.borderRadius.xl,
     overflow: "hidden",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
   },
   listImage: { width: "100%", height: "100%" },
   unavailableOverlay: {
@@ -834,7 +807,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   unavailableText: {
-    color: "#fff",
+    color: Colors.text.white,
     fontSize: 11,
     fontWeight: "900",
     letterSpacing: 1,
@@ -846,18 +819,22 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   itemName: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
     flex: 1,
     marginRight: 8,
   },
   priceTag: { flexDirection: "row", alignItems: "center", gap: 2 },
-  priceText: { fontSize: 17, fontWeight: "800", color: "#16A34A" },
+  priceText: {
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.success,
+  },
   itemDescription: {
-    fontSize: 13,
-    color: "#64748B",
-    fontWeight: "400",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.regular,
     marginTop: 2,
   },
   itemMeta: {
@@ -867,23 +844,23 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   categoryBadge: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.surfaceAlt,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: Theme.borderRadius.sm,
   },
   categoryBadgeText: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.muted,
     textTransform: "uppercase",
   },
   adminActions: { flexDirection: "row", alignItems: "center", gap: 6 },
   iconBtn: {
     width: 34,
     height: 34,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -894,45 +871,41 @@ const styles = StyleSheet.create({
   qtyControl: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
-    borderRadius: 12,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: Theme.borderRadius.lg,
     padding: 2,
   },
   qtyBtn: {
     width: 30,
     height: 30,
-    borderRadius: 10,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.text.white,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
   qtyVal: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
     marginHorizontal: 12,
   },
   addToCartBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     gap: 6,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
+    ...Theme.shadows.sm,
   },
-  addToCartText: { color: "#fff", fontSize: 14, fontWeight: "800" },
+  addToCartText: { color: Colors.text.white, fontSize: 14, fontWeight: "800" },
   soldOutText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#DC2626",
+    color: Colors.error,
     fontStyle: "italic",
   },
 
@@ -941,15 +914,19 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 30,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
   },
-  emptyTitle: { fontSize: 20, fontWeight: "800", color: NAVY },
+  emptyTitle: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
   emptySub: {
     fontSize: 14,
-    color: "#94A3B8",
+    color: Colors.text.muted,
     textAlign: "center",
     marginTop: 8,
     paddingHorizontal: 40,
@@ -960,16 +937,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 4,
+    borderBottomColor: Colors.divider,
+    ...Theme.shadows.md,
     zIndex: 10,
   },
   stickyCartInfo: {
@@ -980,43 +953,39 @@ const styles = StyleSheet.create({
   cartIndicator: {
     width: 38,
     height: 38,
-    borderRadius: 12,
-    backgroundColor: NAVY,
+    borderRadius: Theme.borderRadius.lg,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   cartIndicatorText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "900",
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.black,
   },
   stickyCartLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#94A3B8",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.muted,
     textTransform: "uppercase",
   },
   stickyCartTotal: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
   },
   stickyPlaceOrderBtn: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#16A34A",
+    backgroundColor: Colors.success,
     paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: Theme.borderRadius.lg,
     gap: 8,
-    shadowColor: "#16A34A",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Theme.shadows.md,
   },
   stickyPlaceOrderText: {
-    color: "#fff",
+    color: Colors.text.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -1027,9 +996,9 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalBox: {
-    backgroundColor: "#fff",
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    backgroundColor: Colors.surface,
+    borderTopLeftRadius: Theme.borderRadius.xxl,
+    borderTopRightRadius: Theme.borderRadius.xxl,
     overflow: "hidden",
     maxHeight: "90%",
     paddingBottom: Platform.OS === "ios" ? 40 : 20,
@@ -1040,37 +1009,41 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 24,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
-  modalHeadline: { fontSize: 22, fontWeight: "900", color: NAVY },
+  modalHeadline: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
   modalCloseBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
-  formBody: { padding: 24 },
+  formBody: { flexGrow: 1, padding: 24 },
   formField: { marginBottom: 20 },
   formRow: { flexDirection: "row", gap: 16 },
   fieldLabel: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#64748B",
+    color: Colors.text.secondary,
     marginBottom: 8,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
   fieldInput: {
-    backgroundColor: "#F8FAFC",
-    borderRadius: 16,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.lg,
     padding: 16,
-    fontSize: 16,
-    color: NAVY,
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.base,
+    color: Colors.primary,
+    fontWeight: Theme.typography.fontWeights.semibold,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
   fieldArea: { height: 90, textAlignVertical: "top" },
   miniCatPicker: {
@@ -1084,61 +1057,64 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surfaceAlt,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     gap: 6,
   },
-  miniChipActive: { backgroundColor: NAVY, borderColor: NAVY },
-  miniChipText: { fontSize: 13, fontWeight: "700", color: "#64748B" },
-  miniChipTextActive: { color: "#fff" },
+  miniChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  miniChipText: { fontSize: 13, fontWeight: "700", color: Colors.text.secondary },
+  miniChipTextActive: { color: Colors.text.white },
   switchTrack: {
     width: 54,
     height: 30,
     borderRadius: 15,
-    backgroundColor: "#E2E8F0",
+    backgroundColor: Colors.border,
     padding: 3,
     alignItems: "flex-start",
   },
-  switchTrackOn: { backgroundColor: "#16A34A", alignItems: "flex-end" },
+  switchTrackOn: { backgroundColor: Colors.success, alignItems: "flex-end" },
   switchThumb: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "#fff",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-    elevation: 2,
+    backgroundColor: Colors.text.white,
+    ...Theme.shadows.sm,
   },
   modalActions: {
     flexDirection: "row",
     padding: 24,
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
   },
   secondaryBtn: {
     flex: 1,
     paddingVertical: 16,
-    borderRadius: 18,
+    borderRadius: Theme.borderRadius.lg,
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
   },
-  secondaryBtnText: { fontSize: 16, fontWeight: "800", color: "#64748B" },
+  secondaryBtnText: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
   primaryBtn: {
     flex: 2,
     paddingVertical: 16,
-    borderRadius: 18,
+    borderRadius: Theme.borderRadius.lg,
     alignItems: "center",
-    backgroundColor: NAVY,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 5,
+    backgroundColor: Colors.primary,
+    ...Theme.shadows.md,
   },
-  primaryBtnText: { fontSize: 16, fontWeight: "800", color: "#fff" },
+  primaryBtnText: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.white,
+  },
 });

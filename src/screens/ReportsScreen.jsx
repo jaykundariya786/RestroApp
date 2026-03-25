@@ -5,16 +5,15 @@ import {
   ScrollView,
   StyleSheet,
   Dimensions,
-  ActivityIndicator,
   TouchableOpacity,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useFirestoreCollection } from "../hooks/useFirestore";
+import { ListSkeleton } from "../components/ui/LayoutSkeletons";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
+import { Theme, Colors } from "../theme";
 import {
   FileBarChart,
   TrendingUp,
-  ShoppingBag,
   PieChart as PieIcon,
   Activity,
   IndianRupee,
@@ -26,8 +25,8 @@ import {
 import { LineChart } from "react-native-chart-kit";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const NAVY = "#011739";
-const SLATE_BLUE = "#5271A3";
+const NAVY = Colors.primary;
+const SLATE_BLUE = Colors.secondary;
 
 const CATEGORY_MAPPING = {
   Pizza: ["pizza", "margherita", "pepperoni", "hawaiian", "supreme"],
@@ -89,11 +88,30 @@ const categorizeItem = (itemName) => {
 
 const getItemTag = (qty) => {
   if (qty > 30)
-    return { label: "Best seller", color: "#8B5CF6", bg: "#F5F3FF" };
-  if (qty > 15) return { label: "Popular", color: "#10B981", bg: "#ECFDF5" };
-  if (qty > 5) return { label: "Moderate", color: "#3B82F6", bg: "#EFF6FF" };
-  if (qty > 0) return { label: "Low demand", color: "#F59E0B", bg: "#FFFBEB" };
-  return { label: "No sales", color: "#6B7280", bg: "#F3F4F6" };
+    return {
+      label: "Best seller",
+      color: Colors.accent,
+      bg: `${Colors.accent}1A`,
+    };
+  if (qty > 15)
+    return {
+      label: "Popular",
+      color: Colors.success,
+      bg: `${Colors.success}1A`,
+    };
+  if (qty > 5)
+    return {
+      label: "Moderate",
+      color: Colors.info,
+      bg: `${Colors.info}1A`,
+    };
+  if (qty > 0)
+    return {
+      label: "Low demand",
+      color: Colors.warning,
+      bg: `${Colors.warning}1A`,
+    };
+  return { label: "No sales", color: Colors.text.muted, bg: Colors.surfaceAlt };
 };
 
 const PERIODS = [
@@ -438,14 +456,6 @@ export const ReportsScreen = () => {
     menuItems,
   ]);
 
-  if (isLoading) {
-    return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color={NAVY} />
-      </View>
-    );
-  }
-
   return (
     <View style={styles.safeArea}>
       <ScreenHeader
@@ -455,380 +465,427 @@ export const ReportsScreen = () => {
         showBackButton={true}
         showBack={() => navigation.goBack()}
       />
-
-      <ScrollView
-        contentContainerStyle={styles.container}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Period Selector */}
-        <View style={styles.filterContainer}>
-          {PERIODS.map((p) => (
-            <TouchableOpacity
-              key={p.id}
-              style={[
-                styles.periodChip,
-                selectedPeriod === p.id && styles.periodChipActive,
-              ]}
-              onPress={() => setSelectedPeriod(p.id)}
-            >
-              <Text
-                style={[
-                  styles.periodText,
-                  selectedPeriod === p.id && styles.periodTextActive,
-                ]}
-              >
-                {p.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+      {isLoading ? (
+        <View style={{}}>
+          <ListSkeleton count={4} />
         </View>
-
-        {/* Stats Grid */}
-        <View style={styles.statsGrid}>
-          {/* Total Sales Card */}
-          <View
-            style={[
-              styles.statCard,
-              { backgroundColor: "#DCFCE7", width: "100%" },
-            ]}
-          >
-            <View style={styles.statTop}>
-              <View
-                style={[styles.statIconBox, { backgroundColor: "#16A34A20" }]}
-              >
-                <IndianRupee size={18} color="#16A34A" />
-              </View>
-              <View style={styles.growthBadge}>
-                {stats.growth >= 0 ? (
-                  <TrendingUp size={12} color="#16A34A" />
-                ) : (
-                  <TrendingDown size={12} color="#EF4444" />
-                )}
-                <Text
-                  style={[
-                    styles.growthText,
-                    { color: stats.growth >= 0 ? "#16A34A" : "#EF4444" },
-                  ]}
-                >
-                  {Math.abs(stats.growth).toFixed(1)}%
-                </Text>
-              </View>
-            </View>
-            <Text
-              style={[styles.statValue, { color: "#16A34A", fontSize: 28 }]}
-            >
-              ₹{stats.revenue.toLocaleString()}
-            </Text>
-            <Text style={styles.statLabel}>TOTAL SALES</Text>
-          </View>
-
-          {/* COGS Card */}
-          <View style={[styles.statCard, { backgroundColor: "#FFF7ED" }]}>
-            <View style={styles.statTop}>
-              <View
-                style={[styles.statIconBox, { backgroundColor: "#F9731620" }]}
-              >
-                <Package size={18} color="#F97316" />
-              </View>
-              <Text style={styles.statSub}>Sales Cost</Text>
-            </View>
-            <Text style={[styles.statValue, { color: "#F97316" }]}>
-              ₹{stats.inventoryCost.toLocaleString()}
-            </Text>
-            <Text style={styles.statLabel}>COST OF GOODS</Text>
-          </View>
-
-          {/* AVG Order Card */}
-          <View style={[styles.statCard, { backgroundColor: "#F5F3FF" }]}>
-            <View style={styles.statTop}>
-              <View
-                style={[styles.statIconBox, { backgroundColor: "#8B5CF620" }]}
-              >
-                <Activity size={18} color="#8B5CF6" />
-              </View>
-              <Text style={styles.statSub}>Per Order</Text>
-            </View>
-            <Text style={[styles.statValue, { color: "#8B5CF6" }]}>
-              ₹{stats.avg.toFixed(0)}
-            </Text>
-            <Text style={styles.statLabel}>AVG ORDER</Text>
-          </View>
-        </View>
-
-        {/* Insights Section */}
-        <View style={styles.insightsGrid}>
-          <View style={styles.insightBox}>
-            <View style={styles.insightIcon}>
-              <Clock size={18} color="#F59E0B" />
-            </View>
-            <View>
-              <Text style={styles.insightLabel}>PEAK HOUR</Text>
-              <Text style={styles.insightValue}>{stats.peakHour}</Text>
-            </View>
-          </View>
-        </View>
-        {/* Charts */}
-        <View style={styles.chartSection}>
-          <View style={styles.sectionHeader}>
-            <TrendingUp size={20} color={NAVY} />
-            <Text style={styles.sectionTitle}>Revenue Trend</Text>
-          </View>
-          <View style={[styles.chartCard, { backgroundColor: "#fff" }]}>
-            <LineChart
-              data={trendData.revenueChart}
-              width={SCREEN_WIDTH - 64}
-              height={180}
-              chartConfig={{
-                backgroundColor: "#fff",
-                backgroundGradientFrom: "#fff",
-                backgroundGradientTo: "#fff",
-                color: (opacity = 1) => `rgba(1, 23, 57, ${opacity})`,
-                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`,
-                decimalPlaces: 0,
-                propsForDots: { r: "4", strokeWidth: "2", stroke: "#fff" },
-                propsForBackgroundLines: { stroke: "#F1F5F9" },
-              }}
-              bezier
-              style={styles.chart}
-            />
-          </View>
-        </View>
-
-        <View style={styles.chartSection}>
-          <View style={styles.sectionHeader}>
-            <FileBarChart size={20} color="#10B981" />
-            <Text style={styles.sectionTitle}>Profit Trend</Text>
-          </View>
-          <View style={[styles.chartCard, { backgroundColor: "#fff" }]}>
-            <LineChart
-              data={trendData.profitChart}
-              width={SCREEN_WIDTH - 64}
-              height={180}
-              chartConfig={{
-                backgroundColor: "#fff",
-                backgroundGradientFrom: "#fff",
-                backgroundGradientTo: "#fff",
-                color: (opacity = 1) => `rgba(16, 185, 129, ${opacity})`,
-                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`,
-                decimalPlaces: 0,
-                propsForDots: { r: "4", strokeWidth: "2", stroke: "#fff" },
-                propsForBackgroundLines: { stroke: "#F1F5F9" },
-              }}
-              bezier
-              style={styles.chart}
-            />
-          </View>
-        </View>
-
-        <View style={styles.chartSection}>
-          <View style={styles.sectionHeader}>
-            <Package size={20} color="#F97316" />
-            <Text style={styles.sectionTitle}>Inventory Cost Trend</Text>
-          </View>
-          <View style={[styles.chartCard, { backgroundColor: "#fff" }]}>
-            <LineChart
-              data={trendData.costChart}
-              width={SCREEN_WIDTH - 64}
-              height={180}
-              chartConfig={{
-                backgroundColor: "#fff",
-                backgroundGradientFrom: "#fff",
-                backgroundGradientTo: "#fff",
-                color: (opacity = 1) => `rgba(249, 115, 22, ${opacity})`,
-                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`,
-                decimalPlaces: 0,
-                propsForDots: { r: "4", strokeWidth: "2", stroke: "#fff" },
-                propsForBackgroundLines: { stroke: "#F1F5F9" },
-              }}
-              bezier
-              style={styles.chart}
-            />
-          </View>
-        </View>
-
-        {/* Payment Methods Breakdown */}
-        <View style={styles.paymentSection}>
-          <View style={styles.sectionHeader}>
-            <CreditCard size={20} color={NAVY} />
-            <Text style={styles.sectionTitle}>Payment Distribution</Text>
-          </View>
-          <View style={styles.paymentContainer}>
-            {paymentStats.map((ps, idx) => (
-              <View key={ps.method} style={styles.paymentCard}>
-                <View style={styles.paymentContent}>
-                  <View style={styles.payHeader}>
-                    <Text style={styles.payName}>{ps.method}</Text>
-                    <Text style={styles.payPercent}>
-                      {ps.percentage.toFixed(1)}%
-                    </Text>
-                  </View>
-                  <Text style={styles.payAmount}>
-                    ₹{ps.amount.toLocaleString()}
-                  </Text>
-                  <Text style={styles.payCount}>{ps.count} orders</Text>
-                </View>
-                <View style={styles.payProgress}>
-                  <View
-                    style={[
-                      styles.payProgressFill,
-                      {
-                        width: `${ps.percentage}%`,
-                        backgroundColor: ["#8B5CF6", "#3B82F6", "#10B981"][
-                          idx % 3
-                        ],
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Category Performance */}
-        <View style={styles.categorySection}>
-          <View style={styles.sectionHeader}>
-            <PieIcon size={20} color={NAVY} />
-            <Text style={styles.sectionTitle}>Top Selling by Category</Text>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoryScroll}
-          >
-            {reportCategories.map((cat, index) => (
+      ) : (
+        <ScrollView
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Period Selector */}
+          <View style={styles.filterContainer}>
+            {PERIODS.map((p) => (
               <TouchableOpacity
-                key={cat}
+                key={p.id}
                 style={[
-                  styles.categoryCard,
-                  activeReportCat === cat && styles.categoryCardActive,
+                  styles.periodChip,
+                  selectedPeriod === p.id && styles.periodChipActive,
                 ]}
-                onPress={() => setActiveReportCat(cat)}
+                onPress={() => setSelectedPeriod(p.id)}
               >
                 <Text
                   style={[
-                    styles.categoryText,
-                    activeReportCat === cat && styles.categoryTextActive,
+                    styles.periodText,
+                    selectedPeriod === p.id && styles.periodTextActive,
                   ]}
                 >
-                  {cat}
+                  {p.label}
                 </Text>
-                {activeReportCat === cat && <View style={styles.activeDot} />}
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </View>
 
-          {displayStats.map((stat, idx) => {
-            const colors = [
-              "#3B82F6",
-              "#10B981",
-              "#F59E0B",
-              "#F87171",
-              "#8B5CF6",
-            ];
-            const accent = colors[idx % colors.length];
-            return (
-              <View
-                key={stat.category}
-                style={[styles.catCardBox, { borderTopColor: accent }]}
-              >
-                <View style={styles.catHeaderLarge}>
-                  <Text style={[styles.catNameLarge, { color: accent }]}>
-                    {stat.category}
-                  </Text>
-                  <Text style={styles.catRevLarge}>
-                    ₹{stat.totalRevenue.toLocaleString()}
+          {/* Stats Grid */}
+          <View style={styles.statsGrid}>
+            {/* Total Sales Card */}
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: `${Colors.success}1A`, width: "100%" },
+              ]}
+            >
+              <View style={styles.statTop}>
+                <View
+                  style={[
+                    styles.statIconBox,
+                    { backgroundColor: `${Colors.success}26` },
+                  ]}
+                >
+                  <IndianRupee size={18} color={Colors.success} />
+                </View>
+                <View style={styles.growthBadge}>
+                  {stats.growth >= 0 ? (
+                    <TrendingUp size={12} color={Colors.success} />
+                  ) : (
+                    <TrendingDown size={12} color={Colors.error} />
+                  )}
+                  <Text
+                    style={[
+                      styles.growthText,
+                      {
+                        color:
+                          stats.growth >= 0 ? Colors.success : Colors.error,
+                      },
+                    ]}
+                  >
+                    {Math.abs(stats.growth).toFixed(1)}%
                   </Text>
                 </View>
+              </View>
+              <Text
+                style={[
+                  styles.statValue,
+                  { color: Colors.success, fontSize: 28 },
+                ]}
+              >
+                ₹{stats.revenue.toLocaleString()}
+              </Text>
+              <Text style={styles.statLabel}>TOTAL SALES</Text>
+            </View>
 
-                <View style={styles.itemTable}>
-                  {stat.items.slice(0, 5).map((item, iIndex) => {
-                    const tag = getItemTag(item.qty);
-                    return (
-                      <View key={item.name} style={styles.itemRow}>
-                        <View style={styles.itemMain}>
-                          <Text style={styles.itemName}>{item.name}</Text>
-                          <View
-                            style={[
-                              styles.tagBadge,
-                              { backgroundColor: tag.bg },
-                            ]}
-                          >
-                            <Text
-                              style={[styles.tagText, { color: tag.color }]}
+            {/* COGS Card */}
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: `${Colors.warning}1A` },
+              ]}
+            >
+              <View style={styles.statTop}>
+                <View
+                  style={[
+                    styles.statIconBox,
+                    { backgroundColor: `${Colors.warning}26` },
+                  ]}
+                >
+                  <Package size={18} color={Colors.warning} />
+                </View>
+                <Text style={styles.statSub}>Sales Cost</Text>
+              </View>
+              <Text style={[styles.statValue, { color: Colors.warning }]}>
+                ₹{stats.inventoryCost.toLocaleString()}
+              </Text>
+              <Text style={styles.statLabel}>COST OF GOODS</Text>
+            </View>
+
+            {/* AVG Order Card */}
+            <View
+              style={[
+                styles.statCard,
+                { backgroundColor: `${Colors.accent}1A` },
+              ]}
+            >
+              <View style={styles.statTop}>
+                <View
+                  style={[
+                    styles.statIconBox,
+                    { backgroundColor: `${Colors.accent}26` },
+                  ]}
+                >
+                  <Activity size={18} color={Colors.accent} />
+                </View>
+                <Text style={styles.statSub}>Per Order</Text>
+              </View>
+              <Text style={[styles.statValue, { color: Colors.accent }]}>
+                ₹{stats.avg.toFixed(0)}
+              </Text>
+              <Text style={styles.statLabel}>AVG ORDER</Text>
+            </View>
+          </View>
+
+          {/* Insights Section */}
+          <View style={styles.insightsGrid}>
+            <View style={styles.insightBox}>
+              <View style={styles.insightIcon}>
+                <Clock size={18} color={Colors.warning} />
+              </View>
+              <View>
+                <Text style={styles.insightLabel}>PEAK HOUR</Text>
+                <Text style={styles.insightValue}>{stats.peakHour}</Text>
+              </View>
+            </View>
+          </View>
+          {/* Charts */}
+          <View style={styles.chartSection}>
+            <View style={styles.sectionHeader}>
+              <TrendingUp size={20} color={NAVY} />
+              <Text style={styles.sectionTitle}>Revenue Trend</Text>
+            </View>
+            <View style={[styles.chartCard, { backgroundColor: Colors.text.white }]}>
+              <LineChart
+                data={trendData.revenueChart}
+                width={SCREEN_WIDTH - 64}
+                height={180}
+                chartConfig={{
+                  backgroundColor: Colors.text.white,
+                  backgroundGradientFrom: Colors.text.white,
+                  backgroundGradientTo: Colors.text.white,
+                  color: (opacity = 1) => `rgba(1, 23, 57, ${opacity})`,
+                  labelColor: (opacity = 1) =>
+                    `rgba(100, 116, 139, ${opacity})`,
+                  decimalPlaces: 0,
+                  propsForDots: { r: "4", strokeWidth: "2", stroke: Colors.text.white },
+                  propsForBackgroundLines: { stroke: Colors.divider },
+                }}
+                bezier
+                style={styles.chart}
+              />
+            </View>
+          </View>
+
+          <View style={styles.chartSection}>
+            <View style={styles.sectionHeader}>
+              <FileBarChart size={20} color={Colors.success} />
+              <Text style={styles.sectionTitle}>Profit Trend</Text>
+            </View>
+            <View style={[styles.chartCard, { backgroundColor: Colors.text.white }]}>
+              <LineChart
+                data={trendData.profitChart}
+                width={SCREEN_WIDTH - 64}
+                height={180}
+                chartConfig={{
+                  backgroundColor: Colors.text.white,
+                  backgroundGradientFrom: Colors.text.white,
+                  backgroundGradientTo: Colors.text.white,
+                  color: (opacity = 1) => `rgba(16, 185, 129, ${opacity})`,
+                  labelColor: (opacity = 1) =>
+                    `rgba(100, 116, 139, ${opacity})`,
+                  decimalPlaces: 0,
+                  propsForDots: { r: "4", strokeWidth: "2", stroke: Colors.text.white },
+                  propsForBackgroundLines: { stroke: Colors.divider },
+                }}
+                bezier
+                style={styles.chart}
+              />
+            </View>
+          </View>
+
+          <View style={styles.chartSection}>
+            <View style={styles.sectionHeader}>
+              <Package size={20} color={Colors.warning} />
+              <Text style={styles.sectionTitle}>Inventory Cost Trend</Text>
+            </View>
+            <View style={[styles.chartCard, { backgroundColor: Colors.text.white }]}>
+              <LineChart
+                data={trendData.costChart}
+                width={SCREEN_WIDTH - 64}
+                height={180}
+                chartConfig={{
+                  backgroundColor: Colors.text.white,
+                  backgroundGradientFrom: Colors.text.white,
+                  backgroundGradientTo: Colors.text.white,
+                  color: (opacity = 1) => `rgba(249, 115, 22, ${opacity})`,
+                  labelColor: (opacity = 1) =>
+                    `rgba(100, 116, 139, ${opacity})`,
+                  decimalPlaces: 0,
+                  propsForDots: { r: "4", strokeWidth: "2", stroke: Colors.text.white },
+                  propsForBackgroundLines: { stroke: Colors.divider },
+                }}
+                bezier
+                style={styles.chart}
+              />
+            </View>
+          </View>
+
+          {/* Payment Methods Breakdown */}
+          <View style={styles.paymentSection}>
+            <View style={styles.sectionHeader}>
+              <CreditCard size={20} color={NAVY} />
+              <Text style={styles.sectionTitle}>Payment Distribution</Text>
+            </View>
+            <View style={styles.paymentContainer}>
+              {paymentStats.map((ps, idx) => (
+                <View key={ps.method} style={styles.paymentCard}>
+                  <View style={styles.paymentContent}>
+                    <View style={styles.payHeader}>
+                      <Text style={styles.payName}>{ps.method}</Text>
+                      <Text style={styles.payPercent}>
+                        {ps.percentage.toFixed(1)}%
+                      </Text>
+                    </View>
+                    <Text style={styles.payAmount}>
+                      ₹{ps.amount.toLocaleString()}
+                    </Text>
+                    <Text style={styles.payCount}>{ps.count} orders</Text>
+                  </View>
+                  <View style={styles.payProgress}>
+                    <View
+                      style={[
+                        styles.payProgressFill,
+                        {
+                          width: `${ps.percentage}%`,
+                          backgroundColor: [
+                            Colors.accent,
+                            Colors.info,
+                            Colors.success,
+                          ][idx % 3],
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Category Performance */}
+          <View style={styles.categorySection}>
+            <View style={styles.sectionHeader}>
+              <PieIcon size={20} color={NAVY} />
+              <Text style={styles.sectionTitle}>Top Selling by Category</Text>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.categoryScroll}
+            >
+              {reportCategories.map((cat, index) => (
+                <TouchableOpacity
+                  key={cat}
+                  style={[
+                    styles.categoryCard,
+                    activeReportCat === cat && styles.categoryCardActive,
+                  ]}
+                  onPress={() => setActiveReportCat(cat)}
+                >
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      activeReportCat === cat && styles.categoryTextActive,
+                    ]}
+                  >
+                    {cat}
+                  </Text>
+                  {activeReportCat === cat && <View style={styles.activeDot} />}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            {displayStats.map((stat, idx) => {
+              const colors = [
+                Colors.info,
+                Colors.success,
+                Colors.warning,
+                Colors.error,
+                Colors.accent,
+              ];
+              const accent = colors[idx % colors.length];
+              return (
+                <View
+                  key={stat.category}
+                  style={[styles.catCardBox, { borderTopColor: accent }]}
+                >
+                  <View style={styles.catHeaderLarge}>
+                    <Text style={[styles.catNameLarge, { color: accent }]}>
+                      {stat.category}
+                    </Text>
+                    <Text style={styles.catRevLarge}>
+                      ₹{stat.totalRevenue.toLocaleString()}
+                    </Text>
+                  </View>
+
+                  <View style={styles.itemTable}>
+                    {stat.items.slice(0, 5).map((item, iIndex) => {
+                      const tag = getItemTag(item.qty);
+                      return (
+                        <View key={item.name} style={styles.itemRow}>
+                          <View style={styles.itemMain}>
+                            <Text style={styles.itemName}>{item.name}</Text>
+                            <View
+                              style={[
+                                styles.tagBadge,
+                                { backgroundColor: tag.bg },
+                              ]}
                             >
-                              {tag.label}
+                              <Text
+                                style={[styles.tagText, { color: tag.color }]}
+                              >
+                                {tag.label}
+                              </Text>
+                            </View>
+                          </View>
+                          <View style={styles.itemStats}>
+                            <Text style={styles.itemQty}>{item.qty} sold</Text>
+                            <Text style={styles.itemSum}>
+                              ₹{item.revenue.toLocaleString()}
                             </Text>
                           </View>
                         </View>
-                        <View style={styles.itemStats}>
-                          <Text style={styles.itemQty}>{item.qty} sold</Text>
-                          <Text style={styles.itemSum}>
-                            ₹{item.revenue.toLocaleString()}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
-        </View>
-      </ScrollView>
+              );
+            })}
+          </View>
+        </ScrollView>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
+  safeArea: { flex: 1, backgroundColor: Colors.background },
   loading: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     justifyContent: "center",
     alignItems: "center",
   },
-  container: { padding: 20, paddingBottom: 40, backgroundColor: "#F8FAFC" },
+  container: {
+    padding: 20,
+    paddingBottom: 40,
+    backgroundColor: Colors.background,
+  },
   headerRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 24,
   },
-  titleText: { fontSize: 24, fontWeight: "900", color: NAVY },
-  subtitleText: { fontSize: 13, color: "#64748B", marginTop: 4 },
+  titleText: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
+  subtitleText: {
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
+    marginTop: 4,
+  },
   headerIcon: {
     width: 48,
     height: 48,
-    borderRadius: 12,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
   },
   filterContainer: {
     flexDirection: "row",
-    backgroundColor: "#fff",
-    borderRadius: 14,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.lg,
     padding: 4,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    borderColor: Colors.border,
+    ...Theme.shadows.xs,
   },
   periodChip: {
     flex: 1,
     paddingVertical: 10,
     alignItems: "center",
-    borderRadius: 10,
+    borderRadius: Theme.borderRadius.md,
   },
-  periodChipActive: { backgroundColor: NAVY },
-  periodText: { fontSize: 12, fontWeight: "700", color: "#64748B" },
-  periodTextActive: { color: "#fff" },
+  periodChipActive: { backgroundColor: Colors.primary },
+  periodText: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  periodTextActive: { color: Colors.text.white },
   statsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -837,16 +894,11 @@ const styles = StyleSheet.create({
   },
   statCard: {
     width: "48%",
-    borderRadius: 12,
+    borderRadius: Theme.borderRadius.lg,
     padding: 16,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
   },
   statTop: {
     flexDirection: "row",
@@ -857,62 +909,78 @@ const styles = StyleSheet.create({
   statIconBox: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: Theme.borderRadius.md,
     alignItems: "center",
     justifyContent: "center",
   },
   statSub: {
-    fontSize: 8,
-    fontWeight: "800",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.secondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  statValue: { fontSize: 24, fontWeight: "800" },
+  statValue: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
   statLabel: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "600",
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   growthBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: Theme.borderRadius.md,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
-  growthText: { fontSize: 12, fontWeight: "800" },
-  growthSub: { fontSize: 10, marginLeft: 2, fontWeight: "700" },
+  growthText: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
+  growthSub: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    marginLeft: 2,
+    fontWeight: Theme.typography.fontWeights.bold,
+  },
   insightsGrid: { flexDirection: "row", gap: 12, marginBottom: 24 },
   insightBox: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: Colors.surface,
     padding: 16,
-    borderRadius: 20,
+    borderRadius: Theme.borderRadius.xl,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
   },
   insightIcon: {
     width: 36,
     height: 36,
-    borderRadius: 10,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
+    ...Theme.shadows.xs,
   },
-  insightLabel: { fontSize: 9, fontWeight: "800", color: "#94A3B8" },
-  insightValue: { fontSize: 14, fontWeight: "800", color: NAVY },
+  insightLabel: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.muted,
+  },
+  insightValue: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
   chartSection: { marginBottom: 32 },
   sectionHeader: {
     flexDirection: "row",
@@ -920,18 +988,20 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 16,
   },
-  sectionTitle: { fontSize: 16, fontWeight: "800", color: NAVY },
+  sectionTitle: {
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
   chartCard: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xxl,
     padding: 20,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
+    borderColor: Colors.divider,
+    ...Theme.shadows.md,
   },
-  chart: { borderRadius: 16, alignSelf: "center" },
+  chart: { borderRadius: Theme.borderRadius.xl, alignSelf: "center" },
   chartLegend: {
     flexDirection: "row",
     justifyContent: "center",
@@ -942,7 +1012,7 @@ const styles = StyleSheet.create({
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: {
     fontSize: 10,
-    color: "rgba(0,0,0,0.7)",
+    color: Colors.text.muted,
     fontWeight: "700",
   },
   paymentSection: { marginBottom: 32 },
@@ -953,15 +1023,12 @@ const styles = StyleSheet.create({
   },
   paymentCard: {
     width: (SCREEN_WIDTH - 52) / 2,
-    backgroundColor: "#fff",
-    borderRadius: 20,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xl,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
+    borderColor: Colors.divider,
+    ...Theme.shadows.xs,
   },
   paymentContent: { gap: 4, marginBottom: 12 },
   payHeader: {
@@ -969,13 +1036,29 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  payName: { fontSize: 13, fontWeight: "800", color: NAVY },
-  payCount: { fontSize: 11, color: "#94A3B8", fontWeight: "600" },
-  payAmount: { fontSize: 18, fontWeight: "900", color: NAVY },
-  payPercent: { fontSize: 11, color: "#2563EB", fontWeight: "800" },
+  payName: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
+  payCount: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
+  payAmount: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
+  payPercent: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.info,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
   payProgress: {
     height: 4,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.divider,
     borderRadius: 2,
     overflow: "hidden",
   },
@@ -985,38 +1068,39 @@ const styles = StyleSheet.create({
   categoryCard: {
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.lg,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
     alignItems: "center",
     position: "relative",
     height: 40,
   },
   categoryCardActive: {
-    backgroundColor: NAVY,
-    borderColor: NAVY,
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
-  categoryText: { fontSize: 13, fontWeight: "700", color: "#64748B" },
-  categoryTextActive: { color: "#fff" },
+  categoryText: {
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
+  categoryTextActive: { color: Colors.text.white },
   activeDot: {
     position: "absolute",
     bottom: 4,
     width: 3,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.text.white,
   },
   catCardBox: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xxl,
     padding: 20,
     marginTop: 12,
     borderTopWidth: 4,
-    shadowColor: "#000",
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+    ...Theme.shadows.sm,
   },
   catHeaderLarge: {
     flexDirection: "row",
@@ -1024,8 +1108,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 16,
   },
-  catNameLarge: { fontSize: 18, fontWeight: "900" },
-  catRevLarge: { fontSize: 18, fontWeight: "900", color: NAVY },
+  catNameLarge: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+  },
+  catRevLarge: {
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.primary,
+  },
   itemTable: { gap: 12 },
   itemRow: {
     flexDirection: "row",
@@ -1033,24 +1124,39 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   itemMain: { flex: 1, gap: 4 },
-  itemName: { fontSize: 14, fontWeight: "700", color: NAVY },
+  itemName: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.primary,
+  },
   tagBadge: {
     alignSelf: "flex-start",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
   },
-  tagText: { fontSize: 9, fontWeight: "800" },
+  tagText: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
   itemStats: { alignItems: "flex-end", gap: 2 },
-  itemQty: { fontSize: 12, color: "#64748B", fontWeight: "600" },
-  itemSum: { fontSize: 14, fontWeight: "800", color: NAVY },
+  itemQty: {
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
+  itemSum: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
+  },
   breakdownSection: { marginBottom: 32 },
   breakdownCard: {
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
     padding: 20,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.border,
   },
   statusRow: {
     flexDirection: "row",
@@ -1058,12 +1164,17 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 12,
   },
-  statusLabel: { width: 75, fontSize: 12, fontWeight: "700", color: "#64748B" },
+  statusLabel: {
+    width: 75,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
   progressBar: {
     flex: 1,
     height: 8,
-    backgroundColor: "#E2E8F0",
-    borderRadius: 4,
+    backgroundColor: Colors.divider,
+    borderRadius: Theme.borderRadius.xs,
     overflow: "hidden",
   },
   progressFill: {
@@ -1073,9 +1184,9 @@ const styles = StyleSheet.create({
   },
   statusCount: {
     width: 25,
-    fontSize: 12,
-    fontWeight: "800",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
     textAlign: "right",
   },
 });

@@ -1,18 +1,17 @@
-import React, { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import {
   View,
   TouchableOpacity,
   StyleSheet,
   Dimensions,
   Platform,
+  Text,
 } from "react-native";
 import { BlurView } from "expo-blur";
 import {
   LayoutDashboard,
   TableProperties,
   UtensilsCrossed,
-  ShoppingBag,
-  Settings,
   Receipt,
   Plus,
   FileBarChart,
@@ -24,13 +23,12 @@ import {
 import Animated, {
   useAnimatedStyle,
   withTiming,
-  withSpring,
   useSharedValue,
-  withDelay,
   interpolate,
 } from "react-native-reanimated";
 import { useFirestoreCollection } from "../hooks/useFirestore";
 import { where } from "firebase/firestore";
+import { Colors } from "../theme";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MARGIN = 16;
@@ -45,16 +43,16 @@ const TABS = [
 ];
 
 const MENU_ACTIONS = [
-  { name: "Reports", label: "Reports", Icon: FileBarChart, color: "#3B82F6" },
+  { name: "Reports", label: "Reports", Icon: FileBarChart, color: Colors.info },
   {
     name: "Inventory",
     label: "Inventory",
     Icon: ClipboardList,
-    color: "#10B981",
+    color: Colors.success,
   },
-  { name: "Staff", label: "Staff", Icon: Users, color: "#64748B" },
+  { name: "Staff", label: "Staff", Icon: Users, color: Colors.text.secondary },
+  { name: "Kitchen", label: "Kitchen", Icon: ChefHat, color: Colors.accent },
   // { name: "Orders", label: "Orders", Icon: ShoppingBag, color: "#E11D48" },
-  // { name: "Kitchen", label: "Kitchen", Icon: ChefHat, color: "#8B5CF6" },
 ];
 
 export function AnimatedTabBar({ state, descriptors, navigation }) {
@@ -132,7 +130,7 @@ export function AnimatedTabBar({ state, descriptors, navigation }) {
                   <View>
                     <tab.Icon
                       size={20}
-                      color={isActive ? "#fff" : "#000"}
+                      color={isActive ? Colors.text.white : Colors.primary}
                       strokeWidth={2.5}
                       opacity={isActive ? 1 : 0.8}
                     />
@@ -184,11 +182,24 @@ export function AnimatedTabBar({ state, descriptors, navigation }) {
               key={action.name}
               style={[styles.subButtonContainer, animatedSubStyle]}
             >
+              <Text
+                style={{
+                  color: Colors.primary,
+                  fontSize: 12,
+                  fontWeight: "bold",
+                }}
+              >
+                {action.name}
+              </Text>
               <TouchableOpacity
                 style={[styles.subButton, { backgroundColor: action.color }]}
                 onPress={() => navigateTo(action.name)}
               >
-                <action.Icon size={20} color="#fff" strokeWidth={2.5} />
+                <action.Icon
+                  size={20}
+                  color={Colors.text.white}
+                  strokeWidth={2.5}
+                />
               </TouchableOpacity>
             </Animated.View>
           );
@@ -202,9 +213,9 @@ export function AnimatedTabBar({ state, descriptors, navigation }) {
         >
           <Animated.View style={fabIconStyle}>
             {menuExpanded.value > 0.5 ? (
-              <X size={28} color={"#fff"} strokeWidth={3} />
+              <X size={28} color={Colors.text.white} strokeWidth={3} />
             ) : (
-              <Plus size={28} color={"#000"} strokeWidth={3} />
+              <Plus size={28} color={Colors.primary} strokeWidth={3} />
             )}
           </Animated.View>
         </TouchableOpacity>
@@ -216,7 +227,7 @@ export function AnimatedTabBar({ state, descriptors, navigation }) {
 const styles = StyleSheet.create({
   outerContainer: {
     position: "absolute",
-    bottom: Platform.OS === "ios" ? 34 : 24,
+    bottom: Platform.OS === "ios" ? 35 : 20,
     width: "100%",
     paddingHorizontal: MARGIN,
     flexDirection: "row",
@@ -231,7 +242,7 @@ const styles = StyleSheet.create({
     borderRadius: 32,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.4)",
+    borderColor: `${Colors.text.white}66`,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.1,
@@ -241,7 +252,7 @@ const styles = StyleSheet.create({
   },
   blurContainer: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.6)",
+    backgroundColor: `${Colors.text.white}99`,
   },
   tabsContainer: {
     flex: 1,
@@ -262,7 +273,7 @@ const styles = StyleSheet.create({
     left: 10,
     width: (SCREEN_WIDTH * TAB_BAR_WIDTH_PERCENT - 20) / 4,
     height: 48,
-    backgroundColor: "#000",
+    backgroundColor: Colors.primary,
     borderRadius: 24,
     zIndex: 1,
   },
@@ -274,7 +285,7 @@ const styles = StyleSheet.create({
     width: FAB_SIZE,
     height: FAB_SIZE,
     borderRadius: FAB_SIZE / 2,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.text.white,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#000",
@@ -286,14 +297,17 @@ const styles = StyleSheet.create({
     borderColor: "rgba(0,0,0,0.03)",
   },
   fabActive: {
-    backgroundColor: "#000",
+    backgroundColor: Colors.primary,
   },
   subButtonContainer: {
     position: "absolute",
     alignItems: "center",
-    justifyContent: "center",
-    width: 48,
+    justifyContent: "flex-end",
+    width: 100,
     bottom: 0,
+    right: 5,
+    flexDirection: "row",
+    gap: 12,
   },
   subButton: {
     width: 48,
@@ -323,8 +337,8 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#FF3B30",
+    backgroundColor: Colors.error,
     borderWidth: 1.5,
-    borderColor: "#fff",
+    borderColor: Colors.text.white,
   },
 });

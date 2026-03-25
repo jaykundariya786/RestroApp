@@ -1,6 +1,7 @@
 import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { useAuth } from "../hooks/useAuth";
 import { TabNavigator } from "./TabNavigator";
 import { LoginScreen } from "../screens/LoginScreen";
 import { ReportsScreen } from "../screens/ReportsScreen";
@@ -17,9 +18,14 @@ import NotificationsScreen from "../screens/NotificationsScreen";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Platform } from "react-native";
 
+import { Theme, Colors } from "../theme";
+
 const Stack = createNativeStackNavigator();
 
-const NAVY = "#011739";
+const GlobalAuthListener = () => {
+  useAuth();
+  return null;
+};
 
 export const AppNavigator = () => {
   return (
@@ -28,12 +34,13 @@ export const AppNavigator = () => {
       style={{ flex: 1 }}
     >
       <NavigationContainer ref={navigationRef}>
+        <GlobalAuthListener />
         <Stack.Navigator
           initialRouteName="Splash"
           screenOptions={{
-            headerStyle: { backgroundColor: NAVY },
-            headerTintColor: "#fff",
-            headerTitleStyle: { fontWeight: "700" },
+            headerStyle: { backgroundColor: Colors.primary },
+            headerTintColor: Colors.text.white,
+            headerTitleStyle: { fontWeight: Theme.typography.fontWeights.bold },
             headerBackTitle: "Back",
           }}
         >

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   View,
   Text,
@@ -6,16 +6,14 @@ import {
   TouchableOpacity,
   Alert,
   ScrollView,
+  FlatList,
   StyleSheet,
   Dimensions,
   Image,
-  StatusBar,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { useAuth } from "../hooks/useAuth";
-import { useNavigation } from "@react-navigation/native";
+import { Theme, Colors } from "../theme";
 import { IMAGES } from "../assets";
 
 const { width, height } = Dimensions.get("window");
@@ -95,63 +93,73 @@ export const LoginScreen = ({ navigation }) => {
           {/* Role Selector */}
           <View style={styles.field}>
             <Text style={styles.label}>Select Your Role</Text>
-            <ScrollView
+            <FlatList
+              data={ROLES}
               horizontal
               showsHorizontalScrollIndicator={false}
-              style={styles.roleScroll}
-            >
-              <View style={styles.roleGrid}>
-                {ROLES.map((r) => (
-                  <TouchableOpacity
-                    key={r.value}
+              keyExtractor={(item) => item.value}
+              contentContainerStyle={styles.roleGrid}
+              renderItem={({ item: r }) => (
+                <TouchableOpacity
+                  style={[
+                    styles.roleButton,
+                    role === r.value && styles.roleButtonActive,
+                  ]}
+                  onPress={() => setRole(r.value)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.roleEmoji}>{r.emoji}</Text>
+                  <Text
                     style={[
-                      styles.roleButton,
-                      role === r.value && styles.roleButtonActive,
+                      styles.roleLabel,
+                      role === r.value && styles.roleLabelActive,
                     ]}
-                    onPress={() => setRole(r.value)}
-                    activeOpacity={0.7}
                   >
-                    <Text style={styles.roleEmoji}>{r.emoji}</Text>
-                    <Text
-                      style={[
-                        styles.roleLabel,
-                        role === r.value && styles.roleLabelActive,
-                      ]}
-                    >
-                      {r.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </ScrollView>
+                    {r.label}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            />
           </View>
 
           {/* Email Field */}
           <View style={styles.field}>
             <Text style={styles.label}>Email Address</Text>
-            <Input
-              placeholder="admin@demo.com"
-              placeholderTextColor="rgba(255,255,255,0.4)"
-              value={email}
-              onChangeText={setEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoCorrect={false}
-              style={styles.inputContainer}
-            />
+            <View
+              style={{
+                paddingHorizontal: 20,
+              }}
+            >
+              <Input
+                placeholder="admin@demo.com"
+                placeholderTextColor={`${Colors.text.white}66`}
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoCorrect={false}
+                style={styles.inputContainer}
+              />
+            </View>
           </View>
 
           {/* Password Field */}
           <View style={styles.field}>
             <Text style={styles.label}>Password</Text>
-            <Input
-              placeholder="••••••••"
-              placeholderTextColor="rgba(255,255,255,0.4)"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              style={styles.inputContainer}
-            />
+            <View
+              style={{
+                paddingHorizontal: 20,
+              }}
+            >
+              <Input
+                placeholder="••••••••"
+                placeholderTextColor={`${Colors.text.white}66`}
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                style={styles.inputContainer}
+              />
+            </View>
           </View>
 
           {/* Submit Button */}
@@ -165,7 +173,7 @@ export const LoginScreen = ({ navigation }) => {
             activeOpacity={0.8}
           >
             {localLoading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={Colors.text.white} />
             ) : (
               <Text style={styles.submitText}>Continue to Dashboard</Text>
             )}
@@ -188,13 +196,10 @@ export const LoginScreen = ({ navigation }) => {
   );
 };
 
-const NAVY = "#011739";
-const BLUE_ACCENT = "#3B82F6";
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
   },
   orb: {
     position: "absolute",
@@ -206,12 +211,12 @@ const styles = StyleSheet.create({
   orb1: {
     top: -width * 0.6,
     left: -width * 0.3,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.text.white,
   },
   orb2: {
     bottom: -width * 0.4,
     right: -width * 0.4,
-    backgroundColor: BLUE_ACCENT,
+    backgroundColor: Colors.secondary,
   },
   scrollContent: {
     flexGrow: 1,
@@ -228,48 +233,50 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   title: {
-    fontSize: 26,
-    fontWeight: "900",
-    color: "#fff",
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.text.white,
     letterSpacing: 4,
   },
   subtitle: {
-    fontSize: 9,
-    color: "rgba(255,255,255,0.4)",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: `${Colors.text.white}66`,
     marginTop: 2,
     fontWeight: "700",
     letterSpacing: 1.5,
   },
   card: {
-    backgroundColor: "rgba(255, 255, 255, 0.08)",
+    backgroundColor: `${Colors.text.white}14`,
     borderRadius: 24,
-    padding: 20,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: `${Colors.text.white}1A`,
   },
   cardTitle: {
-    fontSize: 20,
-    fontWeight: "900",
-    color: "#fff",
+    fontSize: Theme.typography.fontSizes.h3,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.text.white,
+    paddingTop: 20,
+    paddingHorizontal: 20,
   },
   cardSubtitle: {
-    fontSize: 11,
-    color: "rgba(255,255,255,0.4)",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: `${Colors.text.white}66`,
     marginTop: 4,
     marginBottom: 20,
+    paddingHorizontal: 20,
     fontWeight: "500",
   },
   errorBox: {
-    backgroundColor: "rgba(239, 68, 68, 0.08)",
+    backgroundColor: `${Colors.error}14`,
     borderRadius: 10,
     padding: 10,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "rgba(239, 68, 68, 0.2)",
+    borderColor: `${Colors.error}33`,
   },
   errorText: {
-    color: "#F87171",
-    fontSize: 11,
+    color: Colors.error,
+    fontSize: Theme.typography.fontSizes.xs,
     textAlign: "center",
     fontWeight: "600",
   },
@@ -277,102 +284,100 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   label: {
-    fontSize: 10,
-    fontWeight: "800",
-    color: "rgba(255,255,255,0.5)",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: `${Colors.text.white}80`,
     marginBottom: 8,
     marginLeft: 2,
     textTransform: "uppercase",
     letterSpacing: 1,
-  },
-  roleScroll: {
-    marginHorizontal: -20,
     paddingHorizontal: 20,
   },
   roleGrid: {
     flexDirection: "row",
-    gap: 8,
-    paddingRight: 20,
+    gap: 10,
+    paddingHorizontal: 20,
   },
   roleButton: {
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: `${Colors.text.white}0A`,
     borderRadius: 12,
     alignItems: "center",
     flexDirection: "row",
     gap: 8,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+    borderColor: `${Colors.text.white}14`,
   },
   roleButtonActive: {
-    backgroundColor: BLUE_ACCENT,
-    borderColor: BLUE_ACCENT,
+    backgroundColor: Colors.secondary,
+    borderColor: Colors.secondary,
   },
   roleEmoji: {
-    fontSize: 14,
+    fontSize: Theme.typography.fontSizes.base,
   },
   roleLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "rgba(255,255,255,0.4)",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: `${Colors.text.white}66`,
   },
   roleLabelActive: {
-    color: "#fff",
+    color: Colors.text.white,
   },
   inputContainer: {
-    backgroundColor: "rgba(255,255,255,0.04)",
+    backgroundColor: `${Colors.text.white}0A`,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.06)",
-    color: "#fff",
+    borderColor: `${Colors.text.white}0F`,
+    color: Colors.text.white,
     height: 48,
     paddingHorizontal: 16,
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   submitButton: {
     height: 52,
-    backgroundColor: BLUE_ACCENT,
-    borderRadius: 14,
+    backgroundColor: Colors.secondary,
+    borderRadius: Theme.borderRadius.lg,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 8,
-    shadowColor: BLUE_ACCENT,
+    shadowColor: Colors.secondary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
+    marginHorizontal: 20,
   },
   submitButtonDisabled: {
     opacity: 0.5,
   },
   submitText: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "900",
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.xl,
+    fontWeight: Theme.typography.fontWeights.black,
     letterSpacing: 0.5,
   },
   demoBox: {
-    marginTop: 24,
     alignItems: "center",
+    padding: 20,
   },
   demoText: {
-    fontSize: 12,
-    color: "rgba(255,255,255,0.3)",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: `${Colors.text.white}4D`,
+    fontWeight: Theme.typography.fontWeights.semibold,
     letterSpacing: 0.5,
   },
   demoBold: {
-    fontWeight: "800",
-    color: "rgba(255,255,255,0.5)",
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: `${Colors.text.white}80`,
   },
   footerVersion: {
     textAlign: "center",
-    fontSize: 10,
-    color: "rgba(255,255,255,0.2)",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: `${Colors.text.white}33`,
     marginTop: height * 0.1,
-    fontWeight: "800",
+    fontWeight: Theme.typography.fontWeights.extrabold,
     letterSpacing: 2,
   },
 });

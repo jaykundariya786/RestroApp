@@ -1,11 +1,10 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   FlatList,
-  SafeAreaView,
 } from "react-native";
 import {
   Bell,
@@ -13,14 +12,14 @@ import {
   ShoppingBag,
   AlertTriangle,
   Trash2,
-  Clock,
 } from "lucide-react-native";
 import { useFirestoreCollection } from "../hooks/useFirestore";
 import { NotificationService } from "../lib/notificationService";
 import { orderBy } from "firebase/firestore";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
+import { Theme, Colors } from "../theme";
 
-const NAVY = "#011739";
+const NAVY = Colors.primary;
 
 const NotificationsScreen = () => {
   const { data: notifications = [], loading } = useFirestoreCollection(
@@ -52,10 +51,10 @@ const NotificationsScreen = () => {
   const getIcon = (type, priority) => {
     const color =
       priority === "critical"
-        ? "#EF4444"
+        ? Colors.error
         : priority === "high"
-          ? "#F97316"
-          : "#3B82F6";
+          ? Colors.warning
+          : Colors.info;
     switch (type) {
       case "new_order":
         return <ShoppingBag size={18} color={color} />;
@@ -111,8 +110,8 @@ const NotificationsScreen = () => {
           style={styles.actionBtn}
           onPress={() => NotificationService.clearAll(notifications)}
         >
-          <Trash2 size={14} color="#EF4444" />
-          <Text style={[styles.actionBtnText, { color: "#EF4444" }]}>
+          <Trash2 size={14} color={Colors.error} />
+          <Text style={[styles.actionBtnText, { color: Colors.error }]}>
             Clear All
           </Text>
         </TouchableOpacity>
@@ -126,7 +125,7 @@ const NotificationsScreen = () => {
         ListEmptyComponent={
           <View style={styles.empty}>
             <View style={styles.emptyIconContainer}>
-              <Bell size={48} color="#CBD5E1" />
+              <Bell size={48} color={Colors.text.muted} />
             </View>
             <Text style={styles.emptyText}>All caught up!</Text>
             <Text style={styles.emptySub}>
@@ -142,7 +141,7 @@ const NotificationsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F8FAFC",
+    backgroundColor: Colors.background,
   },
   headerActions: {
     flexDirection: "row",
@@ -150,9 +149,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     gap: 12,
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
   actionBtn: {
     flexDirection: "row",
@@ -160,13 +159,13 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.surfaceAlt,
   },
   actionBtnText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.primary,
   },
   list: {
     padding: 16,
@@ -175,32 +174,28 @@ const styles = StyleSheet.create({
   notificationItem: {
     flexDirection: "row",
     padding: 16,
-    borderRadius: 16,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.xl,
+    backgroundColor: Colors.surface,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
+    ...Theme.shadows.sm,
   },
   unreadItem: {
-    backgroundColor: "#fff",
-    borderColor: "#E2E8F0",
+    backgroundColor: Colors.surface,
+    borderColor: Colors.border,
     borderLeftWidth: 4,
-    borderLeftColor: NAVY,
+    borderLeftColor: Colors.primary,
   },
   notifIconContainer: {
     width: 44,
     height: 44,
-    borderRadius: 12,
-    backgroundColor: "#F8FAFC",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
     marginRight: 12,
   },
   unreadDot: {
@@ -210,9 +205,9 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: Colors.surface,
   },
   notifContent: {
     flex: 1,
@@ -224,20 +219,20 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   notifTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#0F172A",
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
     flex: 1,
     marginRight: 8,
   },
   notifTime: {
-    fontSize: 11,
-    color: "#94A3B8",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   notifMessage: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     lineHeight: 18,
   },
   empty: {
@@ -250,19 +245,19 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 20,
   },
   emptyText: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#0F172A",
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
   },
   emptySub: {
-    fontSize: 14,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     marginTop: 8,
     textAlign: "center",
   },

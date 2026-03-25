@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -13,25 +13,23 @@ import {
 import { useRoute, useNavigation } from "@react-navigation/native";
 import { useFirestoreCollection, updateDocument } from "../hooks/useFirestore";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
+import { ListSkeleton } from "../components/ui/LayoutSkeletons";
 import {
   CreditCard,
   Banknote,
   QrCode,
   CheckCircle2,
-  IndianRupee,
   ChevronRight,
-  ShoppingBag,
 } from "lucide-react-native";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { TableService } from "../lib/tableService";
-
-const NAVY = "#011739";
+import { Theme, Colors } from "../theme";
 
 const PAYMENT_METHODS = [
-  { id: "cash", label: "Cash", icon: Banknote, color: "#16A34A" },
-  { id: "card", label: "Card", icon: CreditCard, color: "#2563EB" },
-  { id: "upi", label: "UPI", icon: QrCode, color: "#8B5CF6" },
+  { id: "cash", label: "Cash", icon: Banknote, color: Colors.success },
+  { id: "card", label: "Card", icon: CreditCard, color: Colors.secondary },
+  { id: "upi", label: "UPI", icon: QrCode, color: Colors.accent },
 ];
 
 export const BillingScreen = () => {
@@ -155,170 +153,164 @@ export const BillingScreen = () => {
     }
   }, [availableMethods]);
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={NAVY} />
-      </View>
-    );
-  }
-
-  if (!order) {
-    return (
-      <View style={styles.center}>
-        <Text>Order not found</Text>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <ScreenHeader
         variant="secondary"
         title="Billing"
-        subtitle={`Table ${tableNumber} | Order ${order.orderNumber}`}
+        subtitle={`Table ${tableNumber || 0} | Order ${order?.orderNumber || 0}`}
         showBackButton={true}
         showBack={() => navigation.goBack()}
       />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Order Summary</Text>
-          <Text style={styles.subtitle}>
-            Table {tableNumber} | Order {order.orderNumber}
-          </Text>
-
-          <View style={styles.itemsList}>
-            {order.items?.map((item, idx) => (
-              <View key={idx} style={styles.itemRow}>
-                <Text style={styles.itemQty}>{item.quantity}x</Text>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemPrice}>
-                  ₹{(item.price * item.quantity).toFixed(2)}
-                </Text>
-              </View>
-            ))}
-          </View>
-
-          <View style={styles.divider} />
-
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Subtotal</Text>
-            <Text style={styles.totalValue}>₹{currentSubtotal.toFixed(2)}</Text>
-          </View>
-          <View style={styles.totalRow}>
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
-            >
-              <Text style={styles.totalLabel}>Discount</Text>
-              <View style={styles.discountInputWrapper}>
-                <TextInput
-                  value={editingDiscount}
-                  onChangeText={setEditingDiscount}
-                  keyboardType="numeric"
-                  style={styles.discountInput}
-                  maxLength={3}
-                />
-                <Text style={styles.percentText}>%</Text>
-              </View>
-            </View>
-            <Text style={[styles.totalValue, { color: "#EF4444" }]}>
-              -₹{currentDiscount.toFixed(2)}
-            </Text>
-          </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Service Charge (5%)</Text>
-            <Text style={styles.totalValue}>
-              ₹{currentServiceCharge.toFixed(2)}
-            </Text>
-          </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Tax (5%)</Text>
-            <Text style={styles.totalValue}>₹{currentTax.toFixed(2)}</Text>
-          </View>
-          <View style={[styles.totalRow, styles.grandTotalRow]}>
-            <Text style={styles.grandTotalLabel}>Grand Total</Text>
-            <Text style={styles.grandTotalValue}>
-              ₹{currentTotal.toFixed(2)}
-            </Text>
-          </View>
+      {loading ? (
+        <ListSkeleton count={4} />
+      ) : !order ? (
+        <View style={styles.center}>
+          <Text>Order not found</Text>
         </View>
+      ) : (
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Order Summary</Text>
+            <Text style={styles.subtitle}>
+              Table {tableNumber} | Order {order.orderNumber}
+            </Text>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
-          <View style={styles.methodGrid}>
-            {availableMethods.map((m) => (
-              <TouchableOpacity
-                key={m.id}
-                style={[
-                  styles.methodBtn,
-                  selectedMethod === m.id && {
-                    borderColor: m.color,
-                    backgroundColor: m.color + "08",
-                  },
-                ]}
-                onPress={() => setSelectedMethod(m.id)}
-              >
-                <View
-                  style={[
-                    styles.methodIcon,
-                    { backgroundColor: m.color + "15" },
-                  ]}
-                >
-                  <m.icon size={24} color={m.color} />
+            <View style={styles.itemsList}>
+              {order.items?.map((item, idx) => (
+                <View key={idx} style={styles.itemRow}>
+                  <Text style={styles.itemQty}>{item.quantity}x</Text>
+                  <Text style={styles.itemName}>{item.name}</Text>
+                  <Text style={styles.itemPrice}>
+                    ₹{(item.price * item.quantity).toFixed(2)}
+                  </Text>
                 </View>
-                <Text
-                  style={[
-                    styles.methodLabel,
-                    selectedMethod === m.id && { color: m.color },
-                  ]}
-                >
-                  {m.label}
-                </Text>
-                {selectedMethod === m.id && (
-                  <View
-                    style={[styles.checkBadge, { backgroundColor: m.color }]}
-                  >
-                    <CheckCircle2 size={12} color="#fff" />
-                  </View>
-                )}
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
+              ))}
+            </View>
 
-        <TouchableOpacity
-          style={styles.payBtn}
-          onPress={handleCompletePayment}
-          disabled={isProcessing}
-        >
-          {isProcessing ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <>
-              <Text style={styles.payBtnText}>Complete Payment</Text>
-              <ChevronRight size={20} color="#fff" />
-            </>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
+            <View style={styles.divider} />
+
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Subtotal</Text>
+              <Text style={styles.totalValue}>
+                ₹{currentSubtotal.toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.totalRow}>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+              >
+                <Text style={styles.totalLabel}>Discount</Text>
+                <View style={styles.discountInputWrapper}>
+                  <TextInput
+                    value={editingDiscount}
+                    onChangeText={setEditingDiscount}
+                    keyboardType="numeric"
+                    style={styles.discountInput}
+                    maxLength={3}
+                  />
+                  <Text style={styles.percentText}>%</Text>
+                </View>
+              </View>
+              <Text style={[styles.totalValue, { color: Colors.error }]}>
+                -₹{currentDiscount.toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Service Charge (5%)</Text>
+              <Text style={styles.totalValue}>
+                ₹{currentServiceCharge.toFixed(2)}
+              </Text>
+            </View>
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Tax (5%)</Text>
+              <Text style={styles.totalValue}>₹{currentTax.toFixed(2)}</Text>
+            </View>
+            <View style={[styles.totalRow, styles.grandTotalRow]}>
+              <Text style={styles.grandTotalLabel}>Grand Total</Text>
+              <Text style={styles.grandTotalValue}>
+                ₹{currentTotal.toFixed(2)}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Payment Method</Text>
+            <View style={styles.methodGrid}>
+              {availableMethods.map((m) => (
+                <TouchableOpacity
+                  key={m.id}
+                  style={[
+                    styles.methodBtn,
+                    selectedMethod === m.id && {
+                      borderColor: m.color,
+                      backgroundColor: m.color + "08",
+                    },
+                  ]}
+                  onPress={() => setSelectedMethod(m.id)}
+                >
+                  <View
+                    style={[
+                      styles.methodIcon,
+                      { backgroundColor: m.color + "15" },
+                    ]}
+                  >
+                    <m.icon size={24} color={m.color} />
+                  </View>
+                  <Text
+                    style={[
+                      styles.methodLabel,
+                      selectedMethod === m.id && { color: m.color },
+                    ]}
+                  >
+                    {m.label}
+                  </Text>
+                  {selectedMethod === m.id && (
+                    <View
+                      style={[styles.checkBadge, { backgroundColor: m.color }]}
+                    >
+                      <CheckCircle2 size={12} color={Colors.text.white} />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <TouchableOpacity
+            style={styles.payBtn}
+            onPress={handleCompletePayment}
+            disabled={isProcessing}
+          >
+            {isProcessing ? (
+              <ActivityIndicator color={Colors.text.white} />
+            ) : (
+              <>
+                <Text style={styles.payBtnText}>Complete Payment</Text>
+                <ChevronRight size={20} color={Colors.text.white} />
+              </>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
+      )}
 
       {/* Success Modal */}
       <Modal visible={isSuccessVisible} transparent animationType="fade">
         <View style={styles.successOverlay}>
           <View style={styles.successCard}>
             <View style={styles.successIcon}>
-              <CheckCircle2 size={50} color="#16A34A" />
+              <CheckCircle2 size={50} color={Colors.success} />
             </View>
             <Text style={styles.successTitle}>Payment Successful!</Text>
             <Text style={styles.successText}>
-              Order #{order.orderNumber} has been finalized.
+              Order #{order?.orderNumber} has been finalized.
             </Text>
 
             <View style={styles.successSummary}>
               <View style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>Total Amount Paid</Text>
                 <Text style={styles.summaryValue}>
-                  ₹{currentTotal.toFixed(2)}
+                  ₹{currentTotal?.toFixed(2)}
                 </Text>
               </View>
               <View style={styles.summaryRow}>
@@ -335,7 +327,7 @@ export const BillingScreen = () => {
               style={styles.doneBtn}
               onPress={() => {
                 setIsSuccessVisible(false);
-                navigation.navigate("Tables");
+                navigation.goBack();
               }}
             >
               <Text style={styles.doneBtnText}>Back to Tables</Text>
@@ -348,75 +340,108 @@ export const BillingScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8FAFC" },
+  container: { flex: 1, backgroundColor: Colors.background },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: { padding: 20, gap: 20, paddingBottom: 40 },
   card: {
-    backgroundColor: "#fff",
-    borderRadius: 24,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xl,
     padding: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 4,
+    ...Theme.shadows.sm,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.divider,
   },
-  sectionTitle: { fontSize: 18, fontWeight: "800", color: "#1F2937" },
-  subtitle: { fontSize: 13, color: "#6B7280", marginTop: 4, marginBottom: 20 },
+  sectionTitle: {
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
+  subtitle: {
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    marginTop: 4,
+    marginBottom: 20,
+  },
   itemsList: { gap: 12 },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  itemQty: { fontSize: 13, fontWeight: "700", color: NAVY, width: 25 },
-  itemName: { flex: 1, fontSize: 14, color: "#374151", fontWeight: "500" },
-  itemPrice: { fontSize: 14, fontWeight: "700", color: "#1F2937" },
-  divider: { height: 1, backgroundColor: "#E2E8F0", marginVertical: 20 },
+  itemQty: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.primary,
+    width: 25,
+  },
+  itemName: {
+    flex: 1,
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.primary,
+    fontWeight: Theme.typography.fontWeights.medium,
+  },
+  itemPrice: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
+  divider: { height: 1, backgroundColor: Colors.divider, marginVertical: 20 },
   totalRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 8,
   },
-  totalLabel: { fontSize: 14, color: "#6B7280" },
-  totalValue: { fontSize: 14, fontWeight: "600", color: "#1F2937" },
-  totalValue: { fontSize: 15, fontWeight: "700", color: "#1F2937" },
+  totalLabel: {
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
+  },
+  totalValue: {
+    fontSize: Theme.typography.fontSizes.sm,
+    fontWeight: Theme.typography.fontWeights.semibold,
+    color: Colors.text.primary,
+  },
   discountInputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F1F5F9",
-    borderRadius: 8,
+    backgroundColor: Colors.surfaceAlt,
+    borderRadius: Theme.borderRadius.sm,
     paddingHorizontal: 8,
     height: 32,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
+    borderColor: Colors.divider,
   },
   discountInput: {
-    fontSize: 13,
-    fontWeight: "800",
-    color: "#EF4444",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.error,
     padding: 0,
     width: 24,
     textAlign: "center",
   },
   percentText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.muted,
   },
   grandTotalRow: {
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
   },
-  grandTotalLabel: { fontSize: 16, fontWeight: "800", color: "#1F2937" },
-  grandTotalValue: { fontSize: 20, fontWeight: "800", color: "#16A34A" },
+  grandTotalLabel: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
+  grandTotalValue: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.success,
+  },
   methodGrid: { flexDirection: "row", gap: 12, marginTop: 16 },
   methodBtn: {
     flex: 1,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: Theme.borderRadius.lg,
     borderWidth: 2,
-    borderColor: "#F1F5F9",
+    borderColor: Colors.divider,
     alignItems: "center",
     gap: 8,
     position: "relative",
@@ -424,11 +449,15 @@ const styles = StyleSheet.create({
   methodIcon: {
     width: 48,
     height: 48,
-    borderRadius: 12,
+    borderRadius: Theme.borderRadius.md,
     alignItems: "center",
     justifyContent: "center",
   },
-  methodLabel: { fontSize: 12, fontWeight: "700", color: "#6B7280" },
+  methodLabel: {
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
+  },
   checkBadge: {
     position: "absolute",
     top: -8,
@@ -439,35 +468,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: "#fff",
+    borderColor: Colors.surface,
   },
   payBtn: {
-    backgroundColor: NAVY,
-    borderRadius: 20,
+    backgroundColor: Colors.primary,
+    borderRadius: Theme.borderRadius.xl,
     padding: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.2,
-    shadowRadius: 20,
-    elevation: 8,
+    ...Theme.shadows.md,
   },
-  payBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  payBtnText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
 
   // Success Modal
   successOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
+    backgroundColor: "rgba(0,0,0,0.6)", // Standard dark overlay
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
   },
   successCard: {
-    backgroundColor: "#fff",
-    borderRadius: 32,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.xxl,
     padding: 32,
     width: "100%",
     alignItems: "center",
@@ -477,36 +506,52 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#DCFCE7",
+    backgroundColor: `${Colors.success}1A`,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
   },
-  successTitle: { fontSize: 22, fontWeight: "800", color: "#1E293B" },
+  successTitle: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
   successText: {
-    fontSize: 14,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     textAlign: "center",
     marginBottom: 12,
   },
   successSummary: {
     width: "100%",
-    backgroundColor: "#F8FAFC",
-    borderRadius: 20,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.xl,
     padding: 20,
     gap: 12,
   },
   summaryRow: { flexDirection: "row", justifyContent: "space-between" },
-  summaryLabel: { fontSize: 13, color: "#64748B", fontWeight: "600" },
-  summaryValue: { fontSize: 15, fontWeight: "800", color: "#1E293B" },
+  summaryLabel: {
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
+  },
+  summaryValue: {
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
+  },
   doneBtn: {
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     paddingVertical: 16,
     paddingHorizontal: 32,
-    borderRadius: 16,
+    borderRadius: Theme.borderRadius.lg,
     width: "100%",
     alignItems: "center",
     marginTop: 8,
   },
-  doneBtnText: { color: "#fff", fontSize: 16, fontWeight: "800" },
+  doneBtnText: {
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
 });

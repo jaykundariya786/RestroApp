@@ -1,21 +1,17 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   View,
   Text,
   ScrollView,
+  FlatList,
   TouchableOpacity,
   StyleSheet,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { LineChart } from "react-native-chart-kit";
 import { Dimensions } from "react-native";
 import { useFirestoreCollection } from "../hooks/useFirestore";
 import { where, orderBy, Timestamp } from "firebase/firestore";
-import { useAuth } from "../hooks/useAuth";
 import { useFirebaseService } from "../contexts/FirebaseServiceContext";
 import { ScreenHeader } from "../components/layout/ScreenHeader";
 import {
@@ -23,13 +19,7 @@ import {
   Receipt,
   CheckCircle2,
   TableProperties,
-  FileBarChart,
-  ClipboardList,
-  Users,
   ShoppingBag,
-  ChefHat,
-  LayoutDashboard,
-  Bell,
   Trophy,
   Package,
   Clock,
@@ -41,13 +31,12 @@ import {
   Info,
 } from "lucide-react-native";
 
-const NAVY = "#011739";
+import { Theme, Colors } from "../theme";
 
 const { width } = Dimensions.get("window");
 
 export const DashboardScreen = () => {
   const navigation = useNavigation();
-  const { user } = useAuth();
   const { firebaseServiceStatus } = useFirebaseService();
   const [dateFilter, setDateFilter] = useState("today");
   const [stats, setStats] = useState({
@@ -151,15 +140,16 @@ export const DashboardScreen = () => {
       }
 
       orders.forEach((order) => {
-        if (order.paymentStatus !== "paid") return;
+        if (order.status === "cancelled") return;
         const d = order.createdAt?.toDate
           ? order.createdAt.toDate()
           : new Date(order.createdAt);
         const hour = d.getHours();
         const bucket = Math.floor(hour / 3) * 3;
         if (dataMap[bucket] !== undefined) {
-          // Fix: Check for existence, not truthiness of 0
-          dataMap[bucket].revenue += order.total || 0;
+          if (order.paymentStatus === "paid") {
+            dataMap[bucket].revenue += order.total || 0;
+          }
           dataMap[bucket].orders += 1;
         }
       });
@@ -167,19 +157,21 @@ export const DashboardScreen = () => {
       for (let i = 6; i >= 0; i--) {
         const d = new Date();
         d.setDate(now.getDate() - i);
-        const key = d.toISOString().split("T")[0];
+        const key = d.toLocaleDateString("en-CA");
         const label = d.toLocaleDateString("en-IN", { weekday: "short" });
         periods.push({ key, label });
         dataMap[key] = { revenue: 0, orders: 0 };
       }
       orders.forEach((order) => {
-        if (order.paymentStatus !== "paid") return;
+        if (order.status === "cancelled") return;
         const d = order.createdAt?.toDate
           ? order.createdAt.toDate()
           : new Date(order.createdAt);
-        const key = d.toISOString().split("T")[0];
+        const key = d.toLocaleDateString("en-CA");
         if (dataMap[key]) {
-          dataMap[key].revenue += order.total || 0;
+          if (order.paymentStatus === "paid") {
+            dataMap[key].revenue += order.total || 0;
+          }
           dataMap[key].orders += 1;
         }
       });
@@ -189,7 +181,7 @@ export const DashboardScreen = () => {
       for (let i = 30; i >= 0; i--) {
         const d = new Date();
         d.setDate(now.getDate() - i);
-        const key = d.toISOString().split("T")[0];
+        const key = d.toLocaleDateString("en-CA");
         // Show label every 5th day from the end (i is 0, 5, 10, 15, 20, 25, 30)
         const label =
           i % 5 === 0
@@ -199,13 +191,15 @@ export const DashboardScreen = () => {
         dataMap[key] = { revenue: 0, orders: 0 };
       }
       orders.forEach((order) => {
-        if (order.paymentStatus !== "paid") return;
+        if (order.status === "cancelled") return;
         const d = order.createdAt?.toDate
           ? order.createdAt.toDate()
           : new Date(order.createdAt);
-        const key = d.toISOString().split("T")[0];
+        const key = d.toLocaleDateString("en-CA");
         if (dataMap[key] !== undefined) {
-          dataMap[key].revenue += order.total || 0;
+          if (order.paymentStatus === "paid") {
+            dataMap[key].revenue += order.total || 0;
+          }
           dataMap[key].orders += 1;
         }
       });
@@ -213,7 +207,7 @@ export const DashboardScreen = () => {
       // 'year' or 'all'
       const yearMap = {};
       orders.forEach((order) => {
-        if (order.paymentStatus !== "paid") return;
+        if (order.status === "cancelled") return;
         const d = order.createdAt?.toDate
           ? order.createdAt.toDate()
           : new Date(order.createdAt);
@@ -221,7 +215,9 @@ export const DashboardScreen = () => {
         if (!yearMap[year]) {
           yearMap[year] = { revenue: 0, orders: 0 };
         }
-        yearMap[year].revenue += order.total || 0;
+        if (order.paymentStatus === "paid") {
+          yearMap[year].revenue += order.total || 0;
+        }
         yearMap[year].orders += 1;
       });
 
@@ -277,57 +273,37 @@ export const DashboardScreen = () => {
       label: "Revenue",
       value: `₹${stats.revenue.toFixed(0)}`,
       Icon: IndianRupee,
-      bg: "#DCFCE7",
-      color: "#16A34A",
+      bg: Colors.status.tables.available.bg,
+      color: Colors.success,
       sub: `${dateFilter.toUpperCase()} Sales`,
     },
     {
       label: "Active Orders",
       value: `${stats.activeOrdersCount}`,
       Icon: Receipt,
-      bg: "#DBEAFE",
-      color: "#2563EB",
+      bg: Colors.status.tables.occupied.bg,
+      color: Colors.info,
       sub: "Right Now",
     },
     {
       label: "Completed",
       value: `${stats.completedOrders}`,
       Icon: CheckCircle2,
-      bg: "#EDE9FE",
-      color: "#7C3AED",
+      bg: Colors.status.tables.eating.bg,
+      color: Colors.accent,
       sub: "Successful",
     },
     {
       label: "Tables",
       value: `${stats.tablesOccupied}/${allTables.length || 0}`,
       Icon: TableProperties,
-      bg: "#FEF3C7",
-      color: "#D97706",
+      bg: Colors.status.tables.ordering.bg,
+      color: Colors.warning,
       sub: "Occupied",
     },
   ];
 
-  const quickLinks = [
-    {
-      label: "Reports",
-      Icon: FileBarChart,
-      screen: "Reports",
-      color: "#6366F1",
-    },
-    {
-      label: "Inventory",
-      Icon: ClipboardList,
-      screen: "Inventory",
-      color: "#10B981",
-    },
-    { label: "Staff", Icon: Users, screen: "Staff", color: "#F59E0B" },
-    { label: "Invoices", Icon: Receipt, screen: "Orders", color: "#EF4444" },
-    { label: "Kitchen", Icon: ChefHat, screen: "Kitchen", color: "#8B5CF6" },
-  ];
-
   const filters = ["today", "week", "month", "all"];
-
-  const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.safeArea}>
@@ -345,12 +321,12 @@ export const DashboardScreen = () => {
               {
                 backgroundColor:
                   firebaseServiceStatus.status === "expired"
-                    ? "#FEF2F2"
-                    : "#FFFBEB",
+                    ? Colors.status.tables.billing.bg
+                    : Colors.status.tables.ordering.bg,
                 borderColor:
                   firebaseServiceStatus.status === "expired"
-                    ? "#FECACA"
-                    : "#FDE68A",
+                    ? `${Colors.error}33`
+                    : `${Colors.warning}33`,
               },
             ]}
             activeOpacity={0.8}
@@ -358,9 +334,9 @@ export const DashboardScreen = () => {
           >
             <View style={styles.alertBannerContent}>
               {firebaseServiceStatus.status === "expired" ? (
-                <AlertTriangle size={20} color="#DC2626" />
+                <AlertTriangle size={20} color={Colors.error} />
               ) : (
-                <Info size={20} color="#D97706" />
+                <Info size={20} color={Colors.warning} />
               )}
               <View style={styles.alertBannerTextContainer}>
                 <Text
@@ -370,7 +346,7 @@ export const DashboardScreen = () => {
                       color:
                         firebaseServiceStatus.status === "expired"
                           ? "#991B1B"
-                          : "#92400E",
+                          : Colors.status.orders.pending.text,
                     },
                   ]}
                 >
@@ -385,7 +361,7 @@ export const DashboardScreen = () => {
                       color:
                         firebaseServiceStatus.status === "expired"
                           ? "#B91C1C"
-                          : "#B45309",
+                          : Colors.status.orders.preparing.text,
                     },
                   ]}
                 >
@@ -458,7 +434,7 @@ export const DashboardScreen = () => {
                   {
                     data:
                       chartData.revenue.length > 0 ? chartData.revenue : [0],
-                    color: (opacity = 1) => `rgba(1, 23, 57, ${opacity})`, // NAVY
+                    color: (opacity = 1) => `rgba(1, 23, 57, ${opacity})`, // Colors.primary
                     strokeWidth: 3,
                   },
                 ],
@@ -466,23 +442,23 @@ export const DashboardScreen = () => {
               width={width - 48} // padding
               height={180}
               chartConfig={{
-                backgroundColor: "#fff",
-                backgroundGradientFrom: "#fff",
-                backgroundGradientTo: "#fff",
+                backgroundColor: Colors.surface,
+                backgroundGradientFrom: Colors.surface,
+                backgroundGradientTo: Colors.surface,
                 decimalPlaces: 0,
-                color: (opacity = 1) => `rgba(1, 23, 57, ${opacity})`,
-                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`,
+                color: (opacity = 1) => `rgba(1, 23, 57, ${opacity})`, // Colors.primary
+                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`, // Colors.text.secondary
                 style: {
                   borderRadius: 16,
                 },
                 propsForDots: {
                   r: "4",
                   strokeWidth: "2",
-                  stroke: "#fff",
+                  stroke: Colors.text.white,
                 },
                 propsForBackgroundLines: {
                   strokeDasharray: "", // solid background lines
-                  stroke: "#F1F5F9",
+                  stroke: Colors.divider,
                 },
               }}
               bezier
@@ -500,7 +476,10 @@ export const DashboardScreen = () => {
           <View
             style={[
               styles.chartCard,
-              { borderColor: "#E2E8F0", backgroundColor: "#F8FAFC" },
+              {
+                borderColor: Colors.border,
+                backgroundColor: Colors.background,
+              },
             ]}
           >
             <LineChart
@@ -509,7 +488,7 @@ export const DashboardScreen = () => {
                 datasets: [
                   {
                     data: chartData.orders.length > 0 ? chartData.orders : [0],
-                    color: (opacity = 1) => `rgba(22, 163, 74, ${opacity})`, // GREEN
+                    color: (opacity = 1) => `rgba(22, 163, 74, ${opacity})`, // Colors.success
                     strokeWidth: 3,
                   },
                 ],
@@ -517,23 +496,23 @@ export const DashboardScreen = () => {
               width={width - 48}
               height={180}
               chartConfig={{
-                backgroundColor: "#F8FAFC",
-                backgroundGradientFrom: "#F8FAFC",
-                backgroundGradientTo: "#F8FAFC",
+                backgroundColor: Colors.background,
+                backgroundGradientFrom: Colors.background,
+                backgroundGradientTo: Colors.background,
                 decimalPlaces: 0,
-                color: (opacity = 1) => `rgba(22, 163, 74, ${opacity})`,
-                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`,
+                color: (opacity = 1) => `rgba(22, 163, 74, ${opacity})`, // Colors.success
+                labelColor: (opacity = 1) => `rgba(100, 116, 139, ${opacity})`, // Colors.text.secondary
                 style: {
                   borderRadius: 16,
                 },
                 propsForDots: {
                   r: "4",
                   strokeWidth: "2",
-                  stroke: "#fff",
+                  stroke: Colors.text.white,
                 },
                 propsForBackgroundLines: {
                   strokeDasharray: "",
-                  stroke: "#E2E8F0",
+                  stroke: Colors.border,
                 },
               }}
               bezier
@@ -548,7 +527,7 @@ export const DashboardScreen = () => {
         {/* Active Orders Section */}
         <View style={styles.sectionHeader}>
           <View style={styles.sectionTitleRow}>
-            <Clock size={18} color="#EA580C" />
+            <Clock size={18} color={Colors.warning} />
             <Text style={styles.sectionTitle}>Active Orders</Text>
             <View style={styles.countBadge}>
               <Text style={styles.countBadgeText}>{activeOrders.length}</Text>
@@ -559,125 +538,121 @@ export const DashboardScreen = () => {
           </TouchableOpacity>
         </View>
 
-        <ScrollView
+        <FlatList
+          data={activeOrders}
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.activeOrdersList}
-        >
-          {activeOrders.length === 0 ? (
+          keyExtractor={(item) => item.id}
+          ListEmptyComponent={
             <View style={styles.emptyCard}>
-              <ShoppingBag size={24} color="#94A3B8" />
+              <ShoppingBag size={24} color={Colors.text.muted} />
               <Text style={styles.emptyText}>No active orders</Text>
             </View>
-          ) : (
-            activeOrders.map((order) => (
-              <TouchableOpacity
-                key={order.id}
-                style={styles.orderCard}
-                activeOpacity={0.7}
-                onPress={() => navigation.navigate("Tables")}
-              >
-                <View style={styles.orderCardTop}>
-                  <Text style={styles.orderNum}>
-                    #{order.orderNumber || order.id.slice(-4)}
-                  </Text>
-                  <View
-                    style={[
-                      styles.statusDot,
-                      {
-                        backgroundColor:
-                          order.status === "ready"
-                            ? "#3B82F6"
-                            : order.status === "preparing"
-                              ? "#F59E0B"
-                              : "#EF4444",
-                      },
-                    ]}
-                  />
-                </View>
-
-                <View style={styles.orderInfoRow}>
-                  <MapPin size={12} color="#64748B" />
-                  <Text style={styles.orderTable} numberOfLines={1}>
-                    {order.tableNumber
-                      ? `Table ${order.tableNumber}`
-                      : "Takeaway"}
-                  </Text>
-                </View>
-
-                <View style={styles.orderInfoRow}>
-                  <ShoppingCart size={12} color="#64748B" />
-                  <Text style={styles.orderItems}>
-                    {order.items?.length || 0} items
-                  </Text>
-                </View>
-
-                <View style={styles.orderInfoRow}>
-                  <Timer size={12} color="#64748B" />
-                  <Text style={styles.orderTime}>
-                    {order.createdAt?.toDate
-                      ? order.createdAt.toDate().toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : new Date(order.createdAt).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                  </Text>
-                </View>
-
+          }
+          renderItem={({ item: order }) => (
+            <TouchableOpacity
+              style={styles.orderCard}
+              activeOpacity={0.7}
+              onPress={() => navigation.navigate("Tables")}
+            >
+              <View style={styles.orderCardTop}>
+                <Text style={styles.orderNum}>
+                  #{order.orderNumber || order.id.slice(-4)}
+                </Text>
                 <View
                   style={[
-                    styles.statusBadge,
+                    styles.statusDot,
                     {
                       backgroundColor:
                         order.status === "ready"
-                          ? "#DBEAFE"
+                          ? Colors.status.orders.ready.text
                           : order.status === "preparing"
-                            ? "#FEF3C7"
-                            : "#FEE2E2",
+                            ? Colors.status.orders.preparing.text
+                            : Colors.error,
+                    },
+                  ]}
+                />
+              </View>
+
+              <View style={styles.orderInfoRow}>
+                <MapPin size={12} color={Colors.text.secondary} />
+                <Text style={styles.orderTable} numberOfLines={1}>
+                  {order.tableNumber
+                    ? `Table ${order.tableNumber}`
+                    : "Takeaway"}
+                </Text>
+              </View>
+
+              <View style={styles.orderInfoRow}>
+                <ShoppingCart size={12} color={Colors.text.secondary} />
+                <Text style={styles.orderItems}>
+                  {order.items?.length || 0} items
+                </Text>
+              </View>
+
+              <View style={styles.orderInfoRow}>
+                <Timer size={12} color={Colors.text.secondary} />
+                <Text style={styles.orderTime}>
+                  {order.createdAt?.toDate
+                    ? order.createdAt.toDate().toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })
+                    : new Date(order.createdAt).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                </Text>
+              </View>
+
+              <View
+                style={[
+                  styles.statusBadge,
+                  {
+                    backgroundColor:
+                      order.status === "ready"
+                        ? Colors.status.orders.submitted.bg
+                        : order.status === "preparing"
+                          ? Colors.status.orders.preparing.bg
+                          : Colors.status.tables.billing.bg,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.statusBadgeText,
+                    {
+                      color:
+                        order.status === "ready"
+                          ? Colors.status.orders.submitted.text
+                          : order.status === "preparing"
+                            ? Colors.status.orders.preparing.text
+                            : Colors.error,
                     },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.statusBadgeText,
-                      {
-                        color:
-                          order.status === "ready"
-                            ? "#1E40AF"
-                            : order.status === "preparing"
-                              ? "#92400E"
-                              : "#991B1B",
-                      },
-                    ]}
-                  >
-                    {(order.status || "pending").toUpperCase()}
-                  </Text>
-                </View>
+                  {(order.status || "pending").toUpperCase()}
+                </Text>
+              </View>
 
-                <View style={styles.orderCardFooter}>
-                  <Text style={styles.orderTotal}>
-                    ₹{(order.total || 0).toFixed(0)}
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.viewBtn}
-                    onPress={() => navigation.navigate("Tables")}
-                  >
-                    <Eye size={14} color="#fff" />
-                    <Text style={styles.viewBtnText}>View</Text>
-                  </TouchableOpacity>
+              <View style={styles.orderCardFooter}>
+                <Text style={styles.orderTotal}>
+                  ₹{(order.total || 0).toFixed(0)}
+                </Text>
+                <View style={styles.viewBtn}>
+                  <Eye size={14} color={Colors.text.white} />
+                  <Text style={styles.viewBtnText}>View</Text>
                 </View>
-              </TouchableOpacity>
-            ))
+              </View>
+            </TouchableOpacity>
           )}
-        </ScrollView>
+        />
 
         {/* Top Selling Products */}
-        <View style={[styles.sectionHeader, { marginTop: 24 }]}>
+        <View style={[styles.sectionHeader, { marginTop: 16 }]}>
           <View style={styles.sectionTitleRow}>
-            <Trophy size={18} color="#F59E0B" />
+            <Trophy size={18} color={Colors.warning} />
             <Text style={styles.sectionTitle}>Top Products</Text>
           </View>
         </View>
@@ -685,7 +660,7 @@ export const DashboardScreen = () => {
         <View style={styles.topItemsCard}>
           {topSellingItems.length === 0 ? (
             <View style={styles.emptyItems}>
-              <Package size={32} color="#CBD5E1" />
+              <Package size={32} color={Colors.text.muted} />
               <Text style={styles.emptyText}>No sales data available</Text>
             </View>
           ) : (
@@ -727,23 +702,20 @@ export const DashboardScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#F8FAFC" },
+  safeArea: { flex: 1, backgroundColor: Colors.background },
   content: {
     flexGrow: 1,
-    padding: 20,
     paddingBottom: 120,
-    backgroundColor: "#F8FAFC",
+    paddingVertical: Theme.spacing.xl,
+    backgroundColor: Colors.background,
   },
   alertBanner: {
-    padding: 16,
-    borderRadius: 12,
+    padding: Theme.spacing.lg,
+    borderRadius: Theme.borderRadius.lg,
     borderWidth: 1,
-    marginBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    marginBottom: Theme.spacing.xl,
+    ...Theme.shadows.sm,
+    marginHorizontal: Theme.spacing.xl,
   },
   alertBannerContent: {
     flexDirection: "row",
@@ -766,7 +738,7 @@ const styles = StyleSheet.create({
   headerButton: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: Theme.borderRadius.lg,
     backgroundColor: "rgba(255,255,255,0.15)",
     alignItems: "center",
     justifyContent: "center",
@@ -777,41 +749,35 @@ const styles = StyleSheet.create({
     right: 10,
     width: 8,
     height: 8,
-    borderRadius: 4,
-    backgroundColor: "#EF4444",
+    borderRadius: Theme.borderRadius.xs,
+    backgroundColor: Colors.error,
     borderWidth: 1.5,
-    borderColor: "#011739",
+    borderColor: Colors.primary,
   },
 
   filterContainer: {
     flexDirection: "row",
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     borderRadius: 14,
-    padding: 4,
-    marginBottom: 20,
+    padding: Theme.spacing.xs,
+    marginBottom: Theme.spacing.xl,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 1,
+    marginHorizontal: Theme.spacing.xl,
+    borderColor: Colors.border,
+    ...Theme.shadows.xs,
   },
   chartSection: {
     marginBottom: 24,
+    marginHorizontal: Theme.spacing.xl,
   },
   chartCard: {
-    backgroundColor: "#fff",
+    backgroundColor: Colors.surface,
     borderRadius: 24,
-    padding: 12,
-    marginTop: 12,
+    padding: Theme.spacing.md,
+    marginTop: Theme.spacing.md,
     borderWidth: 1,
-    borderColor: "#E2E8F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 15,
-    elevation: 3,
+    borderColor: Colors.border,
+    ...Theme.shadows.md,
     alignItems: "center",
   },
   filterTab: {
@@ -821,15 +787,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   filterTabActive: {
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
   },
   filterTabText: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.secondary,
   },
   filterTabTextActive: {
-    color: "#fff",
+    color: Colors.text.white,
   },
 
   statsGrid: {
@@ -837,19 +803,15 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12,
     marginBottom: 24,
+    marginHorizontal: Theme.spacing.xl,
   },
   statCard: {
     width: "48%",
-    borderRadius: 12,
-    padding: 16,
-    backgroundColor: "#fff",
+    borderRadius: Theme.borderRadius.lg,
+    padding: Theme.spacing.lg,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
   },
   statTop: {
     flexDirection: "row",
@@ -865,18 +827,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   statSub: {
-    fontSize: 8,
-    fontWeight: "800",
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.secondary,
     textTransform: "uppercase",
     letterSpacing: 0.5,
   },
-  statValue: { fontSize: 24, fontWeight: "800" },
+  statValue: {
+    fontSize: Theme.typography.fontSizes.h2,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+  },
   statLabel: {
-    fontSize: 13,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "600",
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
 
   sectionHeader: {
@@ -884,6 +849,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 12,
+    marginHorizontal: Theme.spacing.xl,
   },
   sectionTitleRow: {
     flexDirection: "row",
@@ -891,43 +857,40 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: "#0F172A",
+    fontSize: Theme.typography.fontSizes.lg,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
   },
   countBadge: {
-    backgroundColor: "#F1F5F9",
+    backgroundColor: Colors.surfaceAlt,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
   },
   countBadgeText: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: "#475569",
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.secondary,
   },
   seeAll: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: NAVY,
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.primary,
   },
-
   activeOrdersList: {
-    paddingRight: 16,
     gap: 12,
+    flexGrow: 1,
+    paddingHorizontal: Theme.spacing.xl,
+    paddingBottom: Theme.spacing.sm,
   },
   orderCard: {
     width: 200,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.lg,
+    padding: Theme.spacing.lg,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
+    ...Theme.shadows.sm,
   },
   orderCardTop: {
     flexDirection: "row",
@@ -936,9 +899,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   orderNum: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#0F172A",
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.primary,
   },
   orderInfoRow: {
     flexDirection: "row",
@@ -952,19 +915,19 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   orderTable: {
-    fontSize: 12,
-    color: "#64748B",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   orderItems: {
-    fontSize: 12,
-    color: "#64748B",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   orderTime: {
-    fontSize: 11,
-    color: "#64748B",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.tiny,
+    color: Colors.text.secondary,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
   statusBadge: {
     alignSelf: "flex-start",
@@ -975,65 +938,62 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   statusBadgeText: {
-    fontSize: 10,
-    fontWeight: "800",
+    fontSize: Theme.typography.fontSizes.tiny,
+    fontWeight: Theme.typography.fontWeights.extrabold,
   },
   orderCardFooter: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#F1F5F9",
+    borderTopColor: Colors.divider,
     paddingTop: 10,
   },
   orderTotal: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: "#16A34A",
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.success,
   },
   viewBtn: {
-    backgroundColor: "#011739",
+    backgroundColor: Colors.primary,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: Theme.borderRadius.md,
   },
   viewBtnText: {
-    color: "#fff",
-    fontSize: 12,
-    fontWeight: "700",
+    color: Colors.text.white,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.bold,
   },
   emptyCard: {
     width: 250,
     height: 120,
-    backgroundColor: "#F8FAFC",
-    borderRadius: 20,
+    backgroundColor: Colors.background,
+    borderRadius: Theme.borderRadius.xxl,
     borderStyle: "dashed",
     borderWidth: 1.5,
-    borderColor: "#CBD5E1",
+    borderColor: Colors.text.muted,
     alignItems: "center",
     justifyContent: "center",
     gap: 10,
   },
   emptyText: {
-    fontSize: 13,
-    color: "#94A3B8",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.sm,
+    color: Colors.text.muted,
+    fontWeight: Theme.typography.fontWeights.semibold,
   },
 
   topItemsCard: {
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    padding: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: Theme.borderRadius.lg,
+    padding: Theme.spacing.lg,
     borderWidth: 1,
-    borderColor: "#F1F5F9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderColor: Colors.divider,
+    marginHorizontal: Theme.spacing.xl,
+    ...Theme.shadows.sm,
   },
   emptyItems: {
     padding: 40,
@@ -1046,72 +1006,41 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F1F5F9",
+    borderBottomColor: Colors.divider,
   },
   rankBadge: {
     width: 32,
     height: 32,
-    borderRadius: 10,
-    backgroundColor: "#F1F5F9",
+    borderRadius: Theme.borderRadius.md,
+    backgroundColor: Colors.divider,
     alignItems: "center",
     justifyContent: "center",
-    marginRight: 12,
+    marginRight: Theme.spacing.md,
   },
-  rank1: { backgroundColor: "#FEF3C7" },
-  rank2: { backgroundColor: "#F1F5F9" },
+  rank1: { backgroundColor: Colors.status.tables.ordering.bg },
+  rank2: { backgroundColor: Colors.divider },
   rankText: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: "#475569",
+    fontSize: Theme.typography.fontSizes.base,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.text.secondary,
   },
   itemInfo: {
     flex: 1,
   },
   itemName: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#1E293B",
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.bold,
+    color: Colors.text.primary,
   },
   itemSales: {
-    fontSize: 12,
-    color: "#64748B",
+    fontSize: Theme.typography.fontSizes.xs,
+    color: Colors.text.secondary,
     marginTop: 2,
-    fontWeight: "500",
+    fontWeight: Theme.typography.fontWeights.medium,
   },
   itemRevenue: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: NAVY,
-  },
-
-  // Quick Links
-  quickSection: {
-    marginTop: 24,
-    marginBottom: 20,
-  },
-  quickScroll: {
-    paddingRight: 20,
-    gap: 15,
-    paddingTop: 12,
-  },
-  quickItem: {
-    alignItems: "center",
-    width: 65,
-  },
-  quickCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(0,0,0,0.05)",
-    marginBottom: 8,
-  },
-  quickLabel: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#475569",
-    textAlign: "center",
+    fontSize: Theme.typography.fontSizes.md,
+    fontWeight: Theme.typography.fontWeights.extrabold,
+    color: Colors.primary,
   },
 });

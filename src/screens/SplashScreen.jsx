@@ -12,8 +12,9 @@ import { useAuth } from "../hooks/useAuth";
 import { useFirebaseService } from "../contexts/FirebaseServiceContext";
 import { IMAGES } from "../assets";
 
-const { width, height } = Dimensions.get("window");
-const NAVY = "#011739";
+import { Theme, Colors } from "../theme";
+
+const { width } = Dimensions.get("window");
 
 export const SplashScreen = () => {
   const navigation = useNavigation();
@@ -77,7 +78,9 @@ export const SplashScreen = () => {
       const timer = setTimeout(() => {
         if (user) {
           if (!isDataLoadingAllowed) {
-            console.log("SplashScreen: Service expired, entering ServiceExpired...");
+            console.log(
+              "SplashScreen: Service expired, entering ServiceExpired...",
+            );
             navigation.replace("ServiceExpired");
           } else {
             console.log("SplashScreen: Authorized, entering app...");
@@ -137,14 +140,14 @@ export const SplashScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: NAVY,
+    backgroundColor: Colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   orb: {
     position: "absolute",
     borderRadius: 1000,
-    backgroundColor: "rgba(255, 255, 255, 0.05)",
+    backgroundColor: `${Colors.text.white}0D`,
   },
   orb1: {
     width: width * 0.8,
@@ -157,7 +160,7 @@ const styles = StyleSheet.create({
     height: width * 0.6,
     bottom: -width * 0.1,
     right: -width * 0.1,
-    backgroundColor: "rgba(59, 130, 246, 0.08)",
+    backgroundColor: `${Colors.info}14`,
   },
   content: {
     alignItems: "center",
@@ -166,12 +169,12 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 45,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    backgroundColor: `${Colors.text.white}26`,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 24,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.25)",
+    borderColor: `${Colors.text.white}40`,
     overflow: "hidden",
   },
   logo: {
@@ -179,16 +182,16 @@ const styles = StyleSheet.create({
     height: 200,
   },
   title: {
-    fontSize: 42,
-    fontWeight: "900",
-    color: "#fff",
+    fontSize: Theme.typography.fontSizes.display,
+    fontWeight: Theme.typography.fontWeights.black,
+    color: Colors.text.white,
     letterSpacing: 8,
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 14,
-    color: "rgba(255, 255, 255, 0.5)",
-    fontWeight: "600",
+    fontSize: Theme.typography.fontSizes.base,
+    color: `${Colors.text.white}80`,
+    fontWeight: Theme.typography.fontWeights.semibold,
     letterSpacing: 2,
     textTransform: "uppercase",
   },
@@ -197,9 +200,9 @@ const styles = StyleSheet.create({
     bottom: 60,
   },
   footerText: {
-    color: "rgba(255, 255, 255, 0.4)",
-    fontSize: 12,
-    fontWeight: "500",
+    color: `${Colors.text.white}66`,
+    fontSize: Theme.typography.fontSizes.xs,
+    fontWeight: Theme.typography.fontWeights.medium,
     letterSpacing: 1,
   },
 });
